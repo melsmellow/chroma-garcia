@@ -1,15 +1,14 @@
 "use server";
 
-import { auth } from "@/auth";
+import { apiClient, authenticatedApiClient } from "@/lib/api-client";
 
 import type {
   Artwork,
   ArtworkPagination,
   PaginatedArtworksResponse,
 } from "@/types/artworks";
-import { Artist } from "./artists";
 
-const API_URL = process.env.API_URL;
+import { Artist } from "./artists";
 
 interface GetArtworksParams {
   page?: number;
@@ -38,10 +37,6 @@ interface ArtworkMutationResponse {
   artwork?: Artwork;
 }
 
-interface ApiErrorResponse {
-  message?: string;
-}
-
 function getErrorMessage(data: unknown): string {
   if (
     typeof data === "object" &&
@@ -55,18 +50,10 @@ function getErrorMessage(data: unknown): string {
   return "Something went wrong.";
 }
 
-async function getAuthToken(): Promise<string> {
-  const session = await auth();
-
-  if (!session?.accessToken) {
-    throw new Error("Unauthorized.");
-  }
-
-  return session.accessToken;
-}
-
 /**
  * GET /api/artworks
+ *
+ * Public endpoint.
  */
 export async function getArtworks({
   page = 1,
@@ -82,7 +69,7 @@ export async function getArtworks({
     params.set("search", search.trim());
   }
 
-  const response = await fetch(`${API_URL}/api/artworks?${params.toString()}`, {
+  const response = await apiClient(`/api/artworks?${params.toString()}`, {
     cache: "no-store",
   });
 
@@ -97,22 +84,29 @@ export async function getArtworks({
 
 /**
  * GET /api/artworks/:slug
+ *
+ * Public endpoint.
  */
-export async function getArtworkBySlug(slug: string): Promise<GetArtworkResponse> {
-  const response = await fetch(`${API_URL}/api/artworks/${slug}`, {
+export async function getArtworkBySlug(
+  slug: string,
+): Promise<GetArtworkResponse> {
+  const response = await apiClient(`/api/artworks/${slug}`, {
     cache: "no-store",
   });
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message || "Failed to fetch artwork");
+    throw new Error(getErrorMessage(data) || "Failed to fetch artwork.");
   }
 
   return data;
 }
+
 /**
- * GET /api/artworks/artist/:slug/artworks
+ * GET /api/artworks/artists/:slug/artworks
+ *
+ * Public endpoint.
  */
 export async function getArtworksByArtistSlug(
   slug: string,
@@ -123,8 +117,8 @@ export async function getArtworksByArtistSlug(
     limit: String(limit),
   });
 
-  const response = await fetch(
-    `${API_URL}/api/artworks/artists/${slug}/artworks?${params.toString()}`,
+  const response = await apiClient(
+    `/api/artworks/artists/${slug}/artworks?${params.toString()}`,
     {
       cache: "no-store",
     },
@@ -145,9 +139,11 @@ export interface GetFeaturedArtworksResponse {
 
 /**
  * GET /api/artworks/featured
+ *
+ * Public endpoint.
  */
 export async function getFeaturedArtworks(): Promise<GetFeaturedArtworksResponse> {
-  const response = await fetch(`${API_URL}/api/artworks/featured`, {
+  const response = await apiClient("/api/artworks/featured", {
     cache: "no-store",
   });
 
@@ -162,18 +158,15 @@ export async function getFeaturedArtworks(): Promise<GetFeaturedArtworksResponse
 
 /**
  * POST /api/admin/artworks
+ *
+ * Protected endpoint.
  */
 export async function createArtwork(
   formData: FormData,
 ): Promise<ArtworkMutationResponse> {
   try {
-    const token = await getAuthToken();
-
-    const response = await fetch(`${API_URL}/api/admin/artworks`, {
+    const response = await authenticatedApiClient("/api/admin/artworks", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
       body: formData,
     });
 
@@ -203,23 +196,18 @@ export async function createArtwork(
 
 /**
  * PATCH /api/admin/artworks/:id
+ *
+ * Protected endpoint.
  */
 export async function updateArtwork(
   id: string,
   formData: FormData,
 ): Promise<ArtworkMutationResponse> {
   try {
-    const token = await getAuthToken();
-
-    const response = await fetch(`${API_URL}/api/admin/artworks/${id}`, {
+    const response = await authenticatedApiClient(`/api/admin/artworks/${id}`, {
       method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
       body: formData,
     });
-
-    console.log("response", response)
 
     const data = await response.json();
 
@@ -247,18 +235,15 @@ export async function updateArtwork(
 
 /**
  * DELETE /api/admin/artworks/:id
+ *
+ * Protected endpoint.
  */
 export async function deleteArtwork(
   id: string,
 ): Promise<ArtworkMutationResponse> {
   try {
-    const token = await getAuthToken();
-
-    const response = await fetch(`${API_URL}/api/admin/artworks/${id}`, {
+    const response = await authenticatedApiClient(`/api/admin/artworks/${id}`, {
       method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
       cache: "no-store",
     });
 

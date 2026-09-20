@@ -1,8 +1,6 @@
 "use server";
 
-import { auth } from "@/auth";
-
-const API_URL = process.env.API_URL;
+import { authenticatedApiClient } from "@/lib/api-client";
 
 export interface DashboardStats {
   artists: number;
@@ -32,34 +30,25 @@ function getErrorMessage(data: unknown): string {
   return "Something went wrong.";
 }
 
-async function getAuthToken(): Promise<string> {
-  const session = await auth();
-
-  if (!session?.accessToken) {
-    throw new Error("Unauthorized.");
-  }
-
-  return session.accessToken;
-}
-
 /**
  * GET /api/admin/dashboard/stats
+ *
+ * Protected endpoint.
  */
 export async function getDashboardStats(): Promise<GetDashboardStatsResponse> {
-  const token = await getAuthToken();
-
-  const response = await fetch(`${API_URL}/api/admin/dashboard/stats`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
+  const response = await authenticatedApiClient(
+    "/api/admin/dashboard/stats",
+    {
+      cache: "no-store",
     },
-    cache: "no-store",
-  });
+  );
 
-  const data = await response.json();
+  const data: ApiErrorResponse | GetDashboardStatsResponse =
+    await response.json();
 
   if (!response.ok) {
     throw new Error(getErrorMessage(data));
   }
 
-  return data;
+  return data as GetDashboardStatsResponse;
 }

@@ -1,8 +1,10 @@
 "use server";
 
-import { auth } from "@/auth";
+import {
+  apiClient,
+  authenticatedApiClient,
+} from "@/lib/api-client";
 
-const API_URL = process.env.API_URL;
 export interface ArtistSocial {
   instagram?: string;
   facebook?: string;
@@ -56,26 +58,12 @@ export async function deleteArtist(
   artistId: string,
 ): Promise<DeleteArtistResult> {
   try {
-    const session = await auth();
-
-    if (!session?.accessToken) {
-      return {
-        success: false,
-        message: "You are not authorized to perform this action.",
-      };
-    }
-
-    const response = await fetch(
-      `${process.env.API_URL}/api/admin/artists/${artistId}`,
+    const response = await authenticatedApiClient(
+      `/api/admin/artists/${artistId}`,
       {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${session.accessToken}`,
-        },
       },
     );
-
-    console.log(response);
 
     const contentType = response.headers.get("content-type");
 
@@ -109,31 +97,18 @@ export async function deleteArtist(
   }
 }
 
-export async function createArtist(formData: FormData) {
-  const session = await auth();
-
-  if (!session?.accessToken) {
-    throw new Error("Unauthorized");
-  }
-
-  const response = await fetch(`${process.env.API_URL}/api/admin/artists`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${session.accessToken}`,
+export async function createArtist(
+  formData: FormData,
+): Promise<CreateArtistResponse> {
+  const response = await authenticatedApiClient(
+    "/api/admin/artists",
+    {
+      method: "POST",
+      body: formData,
     },
-    body: formData,
-  });
-
-  console.log(response);
-  const contentType = response.headers.get("content-type");
-
-  console.log("CREATE ARTIST STATUS:", response.status);
-  console.log("CREATE ARTIST CONTENT TYPE:", contentType);
-  console.log("CREATE ARTIST URL:", response.url);
+  );
 
   const responseText = await response.text();
-
-  console.log("CREATE ARTIST RESPONSE:", responseText);
 
   let data;
 
@@ -155,7 +130,11 @@ export async function createArtist(formData: FormData) {
 export async function getArtists(
   params: GetArtistsParams = {},
 ): Promise<PaginatedArtistsResponse> {
-  const { page = 1, limit = 10, search = "" } = params;
+  const {
+    page = 1,
+    limit = 10,
+    search = "",
+  } = params;
 
   const searchParams = new URLSearchParams({
     page: String(page),
@@ -167,18 +146,11 @@ export async function getArtists(
   }
 
   try {
-    const session = await auth();
-
-    const response = await fetch(
-      `${API_URL}/api/artists?${searchParams.toString()}`,
+    const response = await apiClient(
+      `/api/artists?${searchParams.toString()}`,
       {
         headers: {
           "Content-Type": "application/json",
-          ...(session?.accessToken
-            ? {
-                Authorization: `Bearer ${session.accessToken}`,
-              }
-            : {}),
         },
         cache: "no-store",
       },
@@ -187,31 +159,31 @@ export async function getArtists(
     if (!response.ok) {
       const errorData = await response.json().catch(() => null);
 
-      throw new Error(errorData?.message || "Failed to fetch artists.");
+      throw new Error(
+        errorData?.message || "Failed to fetch artists.",
+      );
     }
 
     return response.json();
   } catch (error) {
     console.error("Get artists error:", error);
 
-    throw error instanceof Error ? error : new Error("Unable to load artists.");
+    throw error instanceof Error
+      ? error
+      : new Error("Unable to load artists.");
   }
 }
 
-export async function getArtistBySlug(slug: string): Promise<Artist | null> {
-  const session = await auth();
-
-  if (!session?.accessToken) {
-    throw new Error("Unauthorized");
-  }
-
+export async function getArtistBySlug(
+  slug: string,
+): Promise<Artist | null> {
   try {
-    const response = await fetch(`${process.env.API_URL}/api/artists/${slug}`, {
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
+    const response = await apiClient(
+      `/api/artists/${slug}`,
+      {
+        cache: "no-store",
       },
-      cache: "no-store",
-    });
+    );
 
     if (!response.ok) {
       return null;
@@ -235,27 +207,14 @@ export async function updateArtist(
   message: string;
 }> {
   try {
-    const session = await auth();
-
-    if (!session?.accessToken) {
-      return {
-        success: false,
-        message: "Unauthorized. Please log in again.",
-      };
-    }
-
-    const response = await fetch(
-      `${process.env.API_URL}/api/admin/artists/${id}`,
+    const response = await authenticatedApiClient(
+      `/api/admin/artists/${id}`,
       {
         method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${session.accessToken}`,
-        },
         body: formData,
       },
     );
 
-    console.log(response);
     const data = await response.json();
 
     if (!response.ok) {
