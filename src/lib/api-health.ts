@@ -43,7 +43,26 @@ export function getCachedApiState() {
 }
 
 export function markApiState(ok: boolean) {
+  const previous = getState()
   setState({ ok, checkedAt: Date.now() })
+
+  if (ok || previous?.ok !== true) {
+    return
+  }
+
+  void import("@/lib/logger")
+    .then(async ({ currentRequestId, log }) => {
+      log({
+        level: "warn",
+        source: "server",
+        event: "api.health.unavailable",
+        message: "Upstream API health flipped to unavailable",
+        requestId: await currentRequestId(),
+        method: "GET",
+        endpoint: "/health",
+      })
+    })
+    .catch(() => undefined)
 }
 
 export async function probeApi(): Promise<boolean> {

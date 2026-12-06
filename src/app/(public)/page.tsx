@@ -1,4 +1,5 @@
 import { getFeaturedArtworks } from "@/actions/artworks";
+import { logUnexpected } from "@/lib/logger";
 import AbstractArt from "@/components/AbstractArt";
 import Hero from "@/components/home/Hero";
 import Mission from "@/components/home/Mission";
@@ -18,7 +19,10 @@ export default async function Home() {
 
     featuredArtworks = response.artworks;
   } catch (error) {
-    console.error("Fetch featured artworks error:", error);
+    await logUnexpected(error, {
+      event: "artwork.featured.failed",
+      message: "Fetch featured artworks failed",
+    });
   }
 
   return (

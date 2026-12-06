@@ -9,6 +9,7 @@ import {
 } from "@/app/(public)/gallery/gallery-client";
 
 import { getArtworksByArtistSlug } from "@/actions/artworks";
+import { reportClientError } from "@/lib/report-client-error";
 
 import type { Artist } from "@/actions/artists";
 import type { Artwork, ArtworkPagination } from "@/types/artworks";
@@ -54,7 +55,12 @@ export default function ArtistGallery({
 
       setHasNextPage(response.pagination.hasNextPage);
     } catch (error) {
-      console.error("Failed to load more artist artworks:", error);
+      reportClientError({
+        event: "artist.artworks.load_failed",
+        message: "Failed to load more artist artworks",
+        errorName: error instanceof Error ? error.name : "Error",
+        path: "/artists",
+      });
     } finally {
       setIsLoadingMore(false);
     }

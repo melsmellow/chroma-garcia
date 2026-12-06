@@ -13,6 +13,7 @@ import {
 } from "@/actions/artworks";
 
 import { toast } from "@/components/ui/toast";
+import { reportClientError } from "@/lib/report-client-error";
 
 interface UseArtworkProps {
   mode?: "create" | "edit";
@@ -114,7 +115,12 @@ export function useArtwork({
 
         await onDeleted?.();
       } catch (error) {
-        console.error("Failed to delete artwork:", error);
+        reportClientError({
+          event: "artwork.delete.failed",
+          message: "Failed to delete artwork",
+          errorName: error instanceof Error ? error.name : "Error",
+          path: "/dashboard/artworks",
+        });
 
         toast.add({
           type: "destructive",
@@ -333,10 +339,12 @@ export function useArtwork({
 
         router.push("/dashboard/artworks");
       } catch (error) {
-        console.error(
-          `Failed to ${isEdit ? "update" : "create"} artwork:`,
-          error,
-        );
+        reportClientError({
+          event: "artwork.save.failed",
+          message: "Failed to save artwork",
+          errorName: error instanceof Error ? error.name : "Error",
+          path: "/dashboard/artworks",
+        });
 
         toast.add({
           type: "destructive",

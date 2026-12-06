@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { reportClientError } from "@/lib/report-client-error";
+
 type Status = "idle" | "submitting" | "sent" | "error";
 
 export default function ContactForm() {
@@ -14,18 +16,30 @@ export default function ContactForm() {
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form).entries());
 
+    const requestId = crypto.randomUUID();
+
     try {
       // NOTE: /api/contact isn't built yet — this is wired for it.
       // Until then this will 404, which is caught below.
       const res = await fetch("/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-request-id": requestId,
+        },
         body: JSON.stringify(data),
       });
       if (!res.ok) throw new Error("Request failed");
       setStatus("sent");
       form.reset();
     } catch {
+      reportClientError({
+        requestId,
+        event: "contact.submit.failed",
+        message: "Contact submit failed",
+        errorName: "Error",
+        path: "/contact",
+      });
       setStatus("error");
     }
   }

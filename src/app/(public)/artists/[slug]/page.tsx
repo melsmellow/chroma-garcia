@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getArtworksByArtistSlug } from "@/actions/artworks";
+import { logUnexpected } from "@/lib/logger";
 
 import WallLabel from "@/components/WallLabel";
 import ArtistGallery from "@/components/artist/ArtistGallery";
@@ -44,7 +45,11 @@ export default async function ArtistPage({ params }: Props) {
       limit: 10,
     });
   } catch (error) {
-    console.error(`Failed to load artist "${slug}":`, error);
+    await logUnexpected(error, {
+      event: "artist.page.failed",
+      message: "Failed to load artist",
+      endpoint: "/artists",
+    });
 
     notFound();
   }

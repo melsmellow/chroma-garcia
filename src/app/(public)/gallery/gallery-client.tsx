@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { getArtworks } from "@/actions/artworks";
+import { reportClientError } from "@/lib/report-client-error";
 
 import type { Artist } from "@/actions/artists";
 import type { Artwork, ArtworkPagination } from "@/types/artworks";
@@ -125,7 +126,12 @@ export default function GalleryClient({
       setCurrentPage(response.pagination.page);
       setHasNextPage(response.pagination.hasNextPage);
     } catch (error) {
-      console.error("Failed to load more artworks:", error);
+      reportClientError({
+        event: "gallery.load_failed",
+        message: "Failed to load more artworks",
+        errorName: error instanceof Error ? error.name : "Error",
+        path: "/gallery",
+      });
     } finally {
       setIsLoadingMore(false);
     }

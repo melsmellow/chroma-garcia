@@ -1,0 +1,11 @@
+{
+  "application_errors": "sum(count_over_time({service=\"chroma-garcia\"} | json | level=\"error\" [$__range]))",
+  "by_severity": "sum by (level) (count_over_time({service=\"chroma-garcia\"} | json [$__range]))",
+  "by_status": "sum by (status) (count_over_time({service=\"chroma-garcia\"} | json | status != \"\" [$__range]))",
+  "api_failures": "sum(count_over_time({service=\"chroma-garcia\"} | json | event=\"api.request.failed\" [$__range]))",
+  "error_trend": "sum(count_over_time({service=\"chroma-garcia\"} | json | level=\"error\" [1m]))",
+  "failing_endpoints": "topk(10, sum by (endpoint) (count_over_time({service=\"chroma-garcia\"} | json | level=\"error\" [$__range])))",
+  "by_request_id": "{service=\"chroma-garcia\"} | json | requestId=~\"$requestId\" | line_format \"{{.level}} {{.event}} {{.method}} {{.endpoint}} status={{.status}} {{.message}} {{.errorMessage}} requestId={{.requestId}}\"",
+  "collector_errors": "sum(count_over_time({service=\"alloy\"} | json | level=\"error\" [$__range]))",
+  "app_volume": "sum(count_over_time({service=\"chroma-garcia\"} [$__range]))"
+}

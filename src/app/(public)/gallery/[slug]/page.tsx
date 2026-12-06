@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { getArtworkBySlug } from "@/actions/artworks";
+import { logUnexpected } from "@/lib/logger";
 
 import type { ArtworkDetails as ArtworkDetailsType } from "@/types/artworks";
 import ArtworkDetails from "@/components/admin/ArtworkDetails";
@@ -38,7 +39,11 @@ export default async function ArtworkPage({ params }: Props) {
 
     artwork = data.artwork;
   } catch (error) {
-    console.error(`Failed to load artwork "${slug}":`, error);
+    await logUnexpected(error, {
+      event: "artwork.page.failed",
+      message: "Failed to load artwork",
+      endpoint: "/gallery",
+    });
 
     notFound();
   }

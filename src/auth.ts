@@ -1,6 +1,8 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
+import { currentRequestId, log, logUnexpected } from "@/lib/logger";
+
 interface BackendLoginResponse {
   message: string;
   token: string;
@@ -49,6 +51,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           );
 
           if (!response.ok) {
+            await log({
+              level: response.status >= 500 ? "error" : "warn",
+              source: "server",
+              event: "auth.login.failed",
+              message: "Login authorization failed",
+              requestId: await currentRequestId(),
+              method: "POST",
+              endpoint: "/api/auth/login",
+              status: response.status,
+            });
+
             return null;
           }
 
@@ -62,7 +75,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             accessToken: data.token,
           };
         } catch (error) {
-          console.error("Login authorization error:", error);
+          await logUnexpected(error, {
+            event: "auth.login.failed",
+            message: "Login authorization failed",
+            method: "POST",
+            endpoint: "/api/auth/login",
+          });
 
           return null;
         }

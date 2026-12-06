@@ -1,0 +1,42 @@
+logging {
+  level    = "info"
+  format   = "json"
+  write_to = [loki.write.default.receiver]
+}
+
+local.file_match "app" {
+  path_targets = [{
+    __path__    = "/var/log/chroma/*.jsonl",
+    service     = "chroma-garcia",
+    environment = sys.env("APP_ENV"),
+  }]
+  sync_period = "1s"
+}
+
+loki.process "app" {
+  forward_to = [loki.write.default.receiver]
+
+  stage.json {
+    expressions = {
+      level = "level",
+    }
+  }
+
+  stage.labels {
+    values = {
+      level = "level",
+    }
+  }
+}
+
+loki.source.file "app" {
+  targets    = local.file_match.app.targets
+  forward_to = [loki.process.app.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url        = "http://loki:3101/loki/api/v1/push"
+    batch_wait = "1s"
+  }
+}

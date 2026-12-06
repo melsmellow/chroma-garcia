@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { reportClientError } from "@/lib/report-client-error";
+
 interface UseTableControlProps<T> {
   initialData: T;
   initialPage: number;
@@ -48,7 +50,11 @@ export function useTableControl<T>({
 
         setData(result);
       } catch (error) {
-        console.error("Failed to fetch table data:", error);
+        reportClientError({
+          event: "table.fetch.failed",
+          message: "Failed to fetch table data",
+          errorName: error instanceof Error ? error.name : "Error",
+        });
       }
     });
   }

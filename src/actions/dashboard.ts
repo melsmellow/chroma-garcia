@@ -1,6 +1,7 @@
 "use server";
 
 import { authenticatedApiClient } from "@/lib/api-client";
+import { markLogged } from "@/lib/logged-error";
 
 export interface DashboardStats {
   artists: number;
@@ -47,7 +48,7 @@ export async function getDashboardStats(): Promise<GetDashboardStatsResponse> {
     await response.json();
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(data));
+    throw markLogged(new Error(getErrorMessage(data)));
   }
 
   return data as GetDashboardStatsResponse;

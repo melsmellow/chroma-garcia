@@ -1,6 +1,8 @@
 "use server";
 
 import { apiClient, authenticatedApiClient } from "@/lib/api-client";
+import { markLogged } from "@/lib/logged-error";
+import { logUnexpected } from "@/lib/logger";
 
 export interface ArtistSocial {
   instagram?: string;
@@ -86,7 +88,10 @@ export async function deleteArtist(
       message: data.message || "Artist deleted successfully.",
     };
   } catch (error) {
-    console.error("Delete artist server action error:", error);
+    await logUnexpected(error, {
+      event: "artist.delete.failed",
+      message: "Delete artist failed",
+    });
 
     return {
       success: false,
@@ -133,7 +138,10 @@ export async function createArtist(
       artist: data.artist,
     };
   } catch (error) {
-    console.error("Create artist server action error:", error);
+    await logUnexpected(error, {
+      event: "artist.create.failed",
+      message: "Create artist failed",
+    });
 
     return {
       success: false,
@@ -170,12 +178,17 @@ export async function getArtists(
     if (!response.ok) {
       const errorData = await response.json().catch(() => null);
 
-      throw new Error(errorData?.message || "Failed to fetch artists.");
+      throw markLogged(
+        new Error(errorData?.message || "Failed to fetch artists."),
+      );
     }
 
     return response.json();
   } catch (error) {
-    console.error("Get artists error:", error);
+    await logUnexpected(error, {
+      event: "artist.list.failed",
+      message: "Get artists failed",
+    });
 
     throw error instanceof Error ? error : new Error("Unable to load artists.");
   }
@@ -195,7 +208,10 @@ export async function getArtistBySlug(slug: string): Promise<Artist | null> {
 
     return data.artist;
   } catch (error) {
-    console.error("Get artist error:", error);
+    await logUnexpected(error, {
+      event: "artist.get.failed",
+      message: "Get artist failed",
+    });
 
     return null;
   }
@@ -228,7 +244,10 @@ export async function updateArtist(
       message: data.message ?? "Artist updated successfully.",
     };
   } catch (error) {
-    console.error("Update artist server action error:", error);
+    await logUnexpected(error, {
+      event: "artist.update.failed",
+      message: "Update artist failed",
+    });
 
     return {
       success: false,

@@ -1,0 +1,106 @@
+{
+  "uid": "chroma-garcia-logs",
+  "title": "Chroma Garcia observability",
+  "tags": ["chroma-garcia", "loki"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": { "from": "now-15m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "requestId",
+        "label": "Request ID",
+        "type": "textbox",
+        "current": { "text": ".*", "value": ".*" },
+        "options": [{ "text": ".*", "value": ".*", "selected": true }],
+        "query": ".*"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Total application errors",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "sum(count_over_time({service=\"chroma-garcia\"} | json | level=\"error\" [$__range]))" }]
+    },
+    {
+      "id": 2,
+      "type": "bargauge",
+      "title": "Errors by severity",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "sum by (level) (count_over_time({service=\"chroma-garcia\"} | json [$__range]))" }]
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "HTTP status distribution",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "sum by (status) (count_over_time({service=\"chroma-garcia\"} | json | status != \"\" [$__range]))" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "API request failures",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "sum(count_over_time({service=\"chroma-garcia\"} | json | event=\"api.request.failed\" [$__range]))" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Error trend",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [{ "refId": "A", "expr": "sum(count_over_time({service=\"chroma-garcia\"} | json | level=\"error\" [1m]))" }]
+    },
+    {
+      "id": 6,
+      "type": "bargauge",
+      "title": "Most frequently failing endpoints",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [{ "refId": "A", "expr": "topk(10, sum by (endpoint) (count_over_time({service=\"chroma-garcia\"} | json | level=\"error\" [$__range])))" }]
+    },
+    {
+      "id": 7,
+      "type": "logs",
+      "title": "Error details",
+      "description": "Each row shows level, event, endpoint, status, message, and error text. Leave Request ID as .* to see every log. Paste one id to see that request only.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 12 },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      },
+      "targets": [{ "refId": "A", "expr": "{service=\"chroma-garcia\"} | json | requestId=~\"$requestId\" | line_format \"{{.level}} {{.event}} {{.method}} {{.endpoint}} status={{.status}} {{.message}} {{.errorMessage}} requestId={{.requestId}}\"" }]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Collector errors",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 12, "x": 0, "y": 26 },
+      "targets": [{ "refId": "A", "expr": "sum(count_over_time({service=\"alloy\"} | json | level=\"error\" [$__range]))" }]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "App lines ingested",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 12, "x": 12, "y": 26 },
+      "targets": [{ "refId": "A", "expr": "sum(count_over_time({service=\"chroma-garcia\"} [$__range]))" }]
+    }
+  ]
+}

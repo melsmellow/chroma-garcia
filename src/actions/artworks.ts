@@ -1,6 +1,8 @@
 "use server";
 
 import { apiClient, authenticatedApiClient } from "@/lib/api-client";
+import { markLogged } from "@/lib/logged-error";
+import { logUnexpected } from "@/lib/logger";
 
 import type {
   Artwork,
@@ -76,7 +78,7 @@ export async function getArtworks({
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(data));
+    throw markLogged(new Error(getErrorMessage(data)));
   }
 
   return data;
@@ -97,7 +99,9 @@ export async function getArtworkBySlug(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(data) || "Failed to fetch artwork.");
+    throw markLogged(
+      new Error(getErrorMessage(data) || "Failed to fetch artwork."),
+    );
   }
 
   return data;
@@ -127,7 +131,7 @@ export async function getArtworksByArtistSlug(
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(data));
+    throw markLogged(new Error(getErrorMessage(data)));
   }
 
   return data;
@@ -150,7 +154,7 @@ export async function getFeaturedArtworks(): Promise<GetFeaturedArtworksResponse
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(data));
+    throw markLogged(new Error(getErrorMessage(data)));
   }
 
   return data;
@@ -185,7 +189,10 @@ export async function createArtwork(
       artwork: data.artwork,
     };
   } catch (error) {
-    console.error("Create artwork action error:", error);
+    await logUnexpected(error, {
+      event: "artwork.create.failed",
+      message: "Create artwork failed",
+    });
 
     return {
       success: false,
@@ -224,7 +231,10 @@ export async function updateArtwork(
       artwork: data.artwork,
     };
   } catch (error) {
-    console.error("Update artwork action error:", error);
+    await logUnexpected(error, {
+      event: "artwork.update.failed",
+      message: "Update artwork failed",
+    });
 
     return {
       success: false,
@@ -261,7 +271,10 @@ export async function deleteArtwork(
       message: data.message || "Artwork deleted successfully.",
     };
   } catch (error) {
-    console.error("Delete artwork action error:", error);
+    await logUnexpected(error, {
+      event: "artwork.delete.failed",
+      message: "Delete artwork failed",
+    });
 
     return {
       success: false,

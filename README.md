@@ -50,6 +50,8 @@ npm run dev
 
 Then open http://localhost:3000.
 
+The app does not start the log stack. Grafana is http://127.0.0.1:3001 and Loki is http://127.0.0.1:3101. See [docs/observability.md](docs/observability.md).
+
 ## Next steps (not built yet)
 
 1. **MongoDB models + API routes** — replace `src/lib/data.ts` reads with

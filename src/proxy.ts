@@ -8,51 +8,73 @@ import {
   markApiState,
   probeApi,
 } from "@/lib/api-health"
+import { shouldProbePath } from "@/lib/probe-paths"
+import { resolveRequestId } from "@/lib/request-id"
 
 /**
- * Cold-start gatekeeper.
+ * Cold-start gatekeeper plus request id.
  *
  * The backend (chroma-garcia-api on Fly.io) auto-suspends when idle and can
  * take several seconds to boot. Pages that fetch from it at render time
- * would hang until the fetch times out. Instead, this proxy probes the
- * backend's /health endpoint before letting requests through to the
- * API-dependent public pages:
+ * would hang until the fetch times out. The probe runs only for `/`,
+ * `/artists`, `/gallery`, `/dashboard`, and their children:
  *
  *   - probe OK     -> request continues (trusted for HEALTHY_TTL_MS)
  *   - probe failed -> redirect to /waking-up (remembered for WAKING_TTL_MS)
  *
- * The /waking-up page polls /api/health (which shares this state), so once
- * the backend recovers, redirects from there to "/" pass straight through.
+ * Every other matched request only receives an `x-request-id`. The matcher
+ * skips Next static assets. `/waking-up` is not probed, so a down API cannot
+ * redirect that page to itself.
  */
 
+function continueWithId(requestId: string, requestHeaders: Headers) {
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  })
+
+  response.headers.set("x-request-id", requestId)
+  return response
+}
+
+function redirectWithId(url: URL, requestId: string) {
+  const response = NextResponse.redirect(url)
+  response.headers.set("x-request-id", requestId)
+  return response
+}
+
 export async function proxy(request: NextRequest) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"))
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set("x-request-id", requestId)
+
+  if (!shouldProbePath(request.nextUrl.pathname)) {
+    return continueWithId(requestId, requestHeaders)
+  }
+
   const state = getCachedApiState()
 
-  // Recently confirmed healthy — pass through with zero added latency.
   if (state?.ok && isFresh(state, HEALTHY_TTL_MS)) {
-    return NextResponse.next()
+    return continueWithId(requestId, requestHeaders)
   }
 
-  // Recently confirmed down — bounce to the wake-up page without
-  // re-probing while the machine is still booting.
   if (state && !state.ok && isFresh(state, WAKING_TTL_MS)) {
-    return NextResponse.redirect(new URL("/waking-up", request.url))
+    return redirectWithId(new URL("/waking-up", request.url), requestId)
   }
 
-  // Unknown or stale — probe now.
   const ok = await probeApi()
   markApiState(ok)
 
   if (!ok) {
-    return NextResponse.redirect(new URL("/waking-up", request.url))
+    return redirectWithId(new URL("/waking-up", request.url), requestId)
   }
 
-  return NextResponse.next()
+  return continueWithId(requestId, requestHeaders)
 }
 
-// Only the public pages that fetch from the API at render time. This keeps
-// the probe off static assets, /waking-up itself (no redirect loop), the
-// dashboard, and pages that don't need the backend.
 export const config = {
-  matcher: ["/", "/artists", "/gallery", "/dashboard"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 }

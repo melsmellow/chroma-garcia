@@ -11,6 +11,7 @@ import {
 } from "@/actions/artists";
 
 import { toast } from "@/components/ui/toast";
+import { reportClientError } from "@/lib/report-client-error";
 
 interface ArtistToDelete {
   id: string;
@@ -174,7 +175,12 @@ export function useArtist({
 
         router.push("/dashboard/artists");
       } catch (error) {
-        console.error(`Failed to ${mode} artist:`, error);
+        reportClientError({
+          event: "artist.save.failed",
+          message: "Failed to save artist",
+          errorName: error instanceof Error ? error.name : "Error",
+          path: "/dashboard/artists",
+        });
 
         toast.add({
           type: "destructive",
@@ -223,7 +229,12 @@ export function useArtist({
 
         await onDeleted?.();
       } catch (error) {
-        console.error(error);
+        reportClientError({
+          event: "artist.delete.failed",
+          message: "Failed to delete artist",
+          errorName: error instanceof Error ? error.name : "Error",
+          path: "/dashboard/artists",
+        });
 
         toast.add({
           type: "destructive",
