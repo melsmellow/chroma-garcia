@@ -1,6 +1,9 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { authenticatedApiClient } from "@/lib/api-client";
+import { networkFailure, readApiResult, type ApiResult } from "@/lib/api-error";
 
 export interface DashboardStats {
   artists: number;
@@ -13,42 +16,26 @@ export interface GetDashboardStatsResponse {
   stats: DashboardStats;
 }
 
-interface ApiErrorResponse {
-  message?: string;
-}
-
-function getErrorMessage(data: unknown): string {
-  if (
-    typeof data === "object" &&
-    data !== null &&
-    "message" in data &&
-    typeof data.message === "string"
-  ) {
-    return data.message;
-  }
-
-  return "Something went wrong.";
-}
-
 /**
  * GET /api/admin/dashboard/stats
  *
  * Protected endpoint.
  */
-export async function getDashboardStats(): Promise<GetDashboardStatsResponse> {
-  const response = await authenticatedApiClient(
-    "/api/admin/dashboard/stats",
-    {
-      cache: "no-store",
-    },
-  );
+export async function getDashboardStats(): Promise<
+  ApiResult<GetDashboardStatsResponse>
+> {
+  try {
+    const response = await authenticatedApiClient(
+      "/api/admin/dashboard/stats",
+      {
+        cache: "no-store",
+      },
+    );
 
-  const data: ApiErrorResponse | GetDashboardStatsResponse =
-    await response.json();
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data));
+    return readApiResult<GetDashboardStatsResponse>(response);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("Get dashboard stats error:", error);
+    return { ok: false, ...networkFailure() };
   }
-
-  return data as GetDashboardStatsResponse;
 }

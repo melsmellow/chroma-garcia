@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { getDashboardStats } from "@/actions/dashboard";
 
 import DashboardCard from "@/components/admin/DashboardCard";
+import HttpStatusScreen from "@/components/HttpStatusScreen";
 import PaletteStrip from "@/components/PaletteStrip";
 
 export default async function DashboardPage() {
@@ -11,7 +12,13 @@ export default async function DashboardPage() {
     getDashboardStats(),
   ]);
 
-  const { stats } = dashboardResponse;
+  if (!dashboardResponse.ok) {
+    return (
+      <HttpStatusScreen status={dashboardResponse.status} retryHref="/dashboard" />
+    );
+  }
+
+  const { stats } = dashboardResponse.data;
 
   const userName = session?.user?.name ?? "Admin";
 

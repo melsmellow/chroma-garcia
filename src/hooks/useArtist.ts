@@ -11,6 +11,20 @@ import {
 } from "@/actions/artists";
 
 import { toast } from "@/components/ui/toast";
+import { clearFieldError, presentFormError } from "@/lib/form-error";
+
+const ARTIST_FIELDS = [
+  "name",
+  "slug",
+  "artStyle",
+  "medium",
+  "bio",
+  "instagram",
+  "facebook",
+  "website",
+  "palette",
+  "portrait",
+] as const;
 
 interface ArtistToDelete {
   id: string;
@@ -64,10 +78,15 @@ export function useArtist({
     website: initialData?.social?.website ?? "",
   });
 
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
   function handleChange(
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) {
     const { name, value } = event.target;
+
+    setFieldErrors((previous) => clearFieldError(previous, name));
 
     setFormData((previous) => ({
       ...previous,
@@ -93,10 +112,14 @@ export function useArtist({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Please select a valid image file.");
+      setFieldErrors((previous) => ({
+        ...previous,
+        portrait: "Please select a valid image file.",
+      }));
       return;
     }
 
+    setFieldErrors((previous) => clearFieldError(previous, "portrait"));
     setPortraitFile(file);
 
     const previewUrl = URL.createObjectURL(file);
@@ -121,6 +144,9 @@ export function useArtist({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    setFormError(null);
+    setFieldErrors({});
 
     startTransition(async () => {
       try {
@@ -150,14 +176,14 @@ export function useArtist({
             : await updateArtist(initialData!._id, data);
 
         if (!result.success) {
-          toast.add({
-            type: "destructive",
-            title:
-              mode === "create"
-                ? "Failed to create artist"
-                : "Failed to update artist",
-            description: result.message || "Something went wrong.",
-          });
+          const presented = presentFormError(
+            result.message,
+            result.fields,
+            ARTIST_FIELDS,
+          );
+
+          setFormError(presented.formError);
+          setFieldErrors(presented.fieldErrors);
 
           return;
         }
@@ -176,14 +202,8 @@ export function useArtist({
       } catch (error) {
         console.error(`Failed to ${mode} artist:`, error);
 
-        toast.add({
-          type: "destructive",
-          title:
-            mode === "create"
-              ? "Failed to create artist"
-              : "Failed to update artist",
-          description: "Something went wrong. Please try again.",
-        });
+        setFormError("Something went wrong. Please try again.");
+        setFieldErrors({});
       }
     });
   }
@@ -243,6 +263,8 @@ export function useArtist({
     /* Form */
     formData,
     handleChange,
+    formError,
+    fieldErrors,
 
     /* Portrait */
     fileInputRef,

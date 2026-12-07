@@ -14,6 +14,7 @@ import {
 import { type Artist } from "@/actions/artists";
 import { useArtist } from "@/hooks/useArtist";
 
+import { InlineFieldError, InlineFormError } from "@/components/admin/InlineFieldError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -30,6 +31,8 @@ export default function ArtistForm({
     isEdit,
     formData,
     handleChange,
+    formError,
+    fieldErrors,
     fileInputRef,
     portraitFile,
     portraitPreview,
@@ -79,8 +82,11 @@ export default function ArtistForm({
               onChange={handleChange}
               placeholder="Juan Dela Cruz"
               required
+              aria-invalid={Boolean(fieldErrors.name) || undefined}
+              aria-describedby={fieldErrors.name ? "name-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="name-error" message={fieldErrors.name} />
           </div>
 
           <div className="space-y-2">
@@ -98,8 +104,11 @@ export default function ArtistForm({
               onChange={handleChange}
               placeholder="juan-dela-cruz"
               required
+              aria-invalid={Boolean(fieldErrors.slug) || undefined}
+              aria-describedby={fieldErrors.slug ? "slug-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="slug-error" message={fieldErrors.slug} />
 
             <p className="text-xs text-ink-soft">
               Used in the artist&apos;s public URL.
@@ -121,8 +130,11 @@ export default function ArtistForm({
               onChange={handleChange}
               placeholder="Contemporary Art"
               required
+              aria-invalid={Boolean(fieldErrors.artStyle) || undefined}
+              aria-describedby={fieldErrors.artStyle ? "artStyle-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="artStyle-error" message={fieldErrors.artStyle} />
           </div>
 
           <div className="space-y-2">
@@ -139,8 +151,11 @@ export default function ArtistForm({
               value={formData.medium}
               onChange={handleChange}
               placeholder="Acrylic on Canvas"
+              aria-invalid={Boolean(fieldErrors.medium) || undefined}
+              aria-describedby={fieldErrors.medium ? "medium-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="medium-error" message={fieldErrors.medium} />
           </div>
 
           <div className="space-y-2 md:col-span-2">
@@ -159,6 +174,8 @@ export default function ArtistForm({
               placeholder="Write a short biography about the artist..."
               required
               rows={6}
+              aria-invalid={Boolean(fieldErrors.bio) || undefined}
+              aria-describedby={fieldErrors.bio ? "bio-error" : undefined}
               className="
                 flex w-full rounded-md border border-line
                 bg-gesso px-3 py-2 text-sm text-ink
@@ -168,6 +185,7 @@ export default function ArtistForm({
                 focus:ring-coral/20
               "
             />
+            <InlineFieldError id="bio-error" message={fieldErrors.bio} />
           </div>
         </div>
       </section>
@@ -276,6 +294,7 @@ export default function ArtistForm({
               </div>
             </button>
           )}
+          <InlineFieldError id="portrait-error" message={fieldErrors.portrait} />
         </div>
       </section>
 
@@ -309,8 +328,11 @@ export default function ArtistForm({
               value={formData.instagram}
               onChange={handleChange}
               placeholder="https://instagram.com/..."
+              aria-invalid={Boolean(fieldErrors.instagram) || undefined}
+              aria-describedby={fieldErrors.instagram ? "instagram-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="instagram-error" message={fieldErrors.instagram} />
           </div>
 
           <div className="space-y-2">
@@ -327,8 +349,11 @@ export default function ArtistForm({
               value={formData.facebook}
               onChange={handleChange}
               placeholder="https://facebook.com/..."
+              aria-invalid={Boolean(fieldErrors.facebook) || undefined}
+              aria-describedby={fieldErrors.facebook ? "facebook-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="facebook-error" message={fieldErrors.facebook} />
           </div>
 
           <div className="space-y-2">
@@ -345,8 +370,11 @@ export default function ArtistForm({
               value={formData.website}
               onChange={handleChange}
               placeholder="https://..."
+              aria-invalid={Boolean(fieldErrors.website) || undefined}
+              aria-describedby={fieldErrors.website ? "website-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="website-error" message={fieldErrors.website} />
           </div>
         </div>
       </section>
@@ -354,6 +382,32 @@ export default function ArtistForm({
       {/* ============================== */}
       {/* ACTIONS */}
       {/* ============================== */}
+
+      <InlineFormError
+        message={
+          [
+            formError,
+            ...Object.entries(fieldErrors)
+              .filter(
+                ([key]) =>
+                  ![
+                    "name",
+                    "slug",
+                    "artStyle",
+                    "medium",
+                    "bio",
+                    "portrait",
+                    "instagram",
+                    "facebook",
+                    "website",
+                  ].includes(key),
+              )
+              .map(([, message]) => message),
+          ]
+            .filter(Boolean)
+            .join(" ") || null
+        }
+      />
 
       <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-end">
         <Button

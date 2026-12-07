@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-
 import { getArtworkBySlug } from "@/actions/artworks";
+import HttpStatusScreen from "@/components/HttpStatusScreen";
 
 import type { ArtworkDetails as ArtworkDetailsType } from "@/types/artworks";
 import ArtworkDetails from "@/components/admin/ArtworkDetails";
@@ -15,33 +14,34 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
 
-  try {
-    const data = await getArtworkBySlug(slug);
+  const result = await getArtworkBySlug(slug);
 
-    return {
-      title: `${data.artwork.title} — ${data.artwork.artist.name}`,
-    };
-  } catch {
+  if (!result.ok) {
     return {
       title: "Artwork",
     };
   }
+
+  return {
+    title: `${result.data.artwork.title} — ${result.data.artwork.artist.name}`,
+  };
 }
 
 export default async function ArtworkPage({ params }: Props) {
   const { slug } = await params;
 
-  let artwork: ArtworkDetailsType;
+  const result = await getArtworkBySlug(slug);
 
-  try {
-    const data = await getArtworkBySlug(slug);
-
-    artwork = data.artwork;
-  } catch (error) {
-    console.error(`Failed to load artwork "${slug}":`, error);
-
-    notFound();
+  if (!result.ok) {
+    return (
+      <HttpStatusScreen
+        status={result.status}
+        retryHref={`/gallery/${slug}`}
+      />
+    );
   }
+
+  const artwork: ArtworkDetailsType = result.data.artwork;
 
   return <ArtworkDetails artwork={artwork} />;
 }

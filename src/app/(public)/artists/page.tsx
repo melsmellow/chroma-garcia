@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { getArtists } from "@/actions/artists";
+import HttpStatusScreen from "@/components/HttpStatusScreen";
 import PaletteStrip from "@/components/PaletteStrip";
 
 export const metadata: Metadata = {
@@ -10,10 +11,18 @@ export const metadata: Metadata = {
 };
 
 export default async function ArtistsPage() {
-  const { artists } = await getArtists({
+  const artistsResult = await getArtists({
     page: 1,
     limit: 50,
   });
+
+  if (!artistsResult.ok) {
+    return (
+      <HttpStatusScreen status={artistsResult.status} retryHref="/artists" />
+    );
+  }
+
+  const { artists } = artistsResult.data;
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-20">

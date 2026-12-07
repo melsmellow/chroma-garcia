@@ -1,6 +1,6 @@
 import ArtistForm from "@/components/admin/ArtistForm";
 import { getArtistBySlug } from "@/actions/artists";
-import { notFound } from "next/navigation";
+import HttpStatusScreen from "@/components/HttpStatusScreen";
 
 interface EditArtistPageProps {
   params: Promise<{
@@ -11,11 +11,18 @@ interface EditArtistPageProps {
 export default async function EditArtistPage({ params }: EditArtistPageProps) {
   const { slug } = await params;
 
-  const artist = await getArtistBySlug(slug);
+  const artistResult = await getArtistBySlug(slug);
 
-  if (!artist) {
-    notFound();
+  if (!artistResult.ok) {
+    return (
+      <HttpStatusScreen
+        status={artistResult.status}
+        retryHref={`/dashboard/artists/${slug}/edit`}
+      />
+    );
   }
+
+  const artist = artistResult.data;
 
   console.log(artist)
 

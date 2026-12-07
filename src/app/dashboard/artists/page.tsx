@@ -1,5 +1,6 @@
 import { getArtists } from "@/actions/artists";
 
+import HttpStatusScreen from "@/components/HttpStatusScreen";
 import { Button } from "@/components/ui/button";
 import ArtistsTable from "@/components/admin/ArtistsTable";
 
@@ -7,10 +8,21 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function AdminArtistsPage() {
-  const initialData = await getArtists({
+  const artistsResult = await getArtists({
     page: 1,
     limit: 10,
   });
+
+  if (!artistsResult.ok) {
+    return (
+      <HttpStatusScreen
+        status={artistsResult.status}
+        retryHref="/dashboard/artists"
+      />
+    );
+  }
+
+  const initialData = artistsResult.data;
 
   return (
     <div className="mx-auto max-w-7xl">

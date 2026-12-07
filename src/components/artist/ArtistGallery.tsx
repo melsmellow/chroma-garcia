@@ -32,6 +32,7 @@ export default function ArtistGallery({
   const [hasNextPage, setHasNextPage] = useState(initialPagination.hasNextPage);
 
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   async function loadMoreWorks() {
     if (!hasNextPage || isLoadingMore) {
@@ -48,13 +49,20 @@ export default function ArtistGallery({
         limit: 10,
       });
 
-      setWorks((previous) => [...previous, ...response.artworks]);
+      if (!response.ok) {
+        setLoadError(response.message);
+        return;
+      }
 
-      setCurrentPage(response.pagination.page);
+      setLoadError(null);
+      setWorks((previous) => [...previous, ...response.data.artworks]);
 
-      setHasNextPage(response.pagination.hasNextPage);
+      setCurrentPage(response.data.pagination.page);
+
+      setHasNextPage(response.data.pagination.hasNextPage);
     } catch (error) {
       console.error("Failed to load more artist artworks:", error);
+      setLoadError("Something went wrong.");
     } finally {
       setIsLoadingMore(false);
     }
@@ -69,7 +77,7 @@ export default function ArtistGallery({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) {
+        if (entries[0]?.isIntersecting && !loadError) {
           void loadMoreWorks();
         }
       },
@@ -83,7 +91,7 @@ export default function ArtistGallery({
     return () => {
       observer.disconnect();
     };
-  }, [currentPage, hasNextPage, isLoadingMore]);
+  }, [currentPage, hasNextPage, isLoadingMore, loadError]);
 
   return (
     <section className="mx-auto max-w-6xl px-6 py-20">
@@ -153,6 +161,12 @@ export default function ArtistGallery({
             );
           })}
         </div>
+      )}
+
+      {loadError && (
+        <p role="alert" className="mt-10 text-center text-sm text-coral">
+          {loadError}
+        </p>
       )}
 
       {/* Lazy-load sentinel */}

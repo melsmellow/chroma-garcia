@@ -1,5 +1,7 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+
+import { readApiResult } from "@/lib/api-error";
 
 interface BackendLoginResponse {
   message: string;
@@ -10,6 +12,13 @@ interface BackendLoginResponse {
     email: string;
     role: "admin" | "officer";
   };
+}
+
+class LoginRejected extends CredentialsSignin {
+  constructor(message: string, fields: Record<string, string>) {
+    super();
+    this.code = JSON.stringify({ message, fields });
+  }
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -48,11 +57,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             },
           );
 
-          if (!response.ok) {
-            return null;
+          const result = await readApiResult<BackendLoginResponse>(response);
+
+          if (!result.ok) {
+            if (result.status === null) {
+              return null;
+            }
+
+            throw new LoginRejected(result.message, result.fields);
           }
 
-          const data: BackendLoginResponse = await response.json();
+          const data = result.data;
 
           return {
             id: data.user.id,
@@ -62,6 +77,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             accessToken: data.token,
           };
         } catch (error) {
+          if (error instanceof CredentialsSignin) {
+            throw error;
+          }
+
           console.error("Login authorization error:", error);
 
           return null;

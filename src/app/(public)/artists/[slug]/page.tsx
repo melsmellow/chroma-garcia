@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-
 import { getArtworksByArtistSlug } from "@/actions/artworks";
+import HttpStatusScreen from "@/components/HttpStatusScreen";
 
 import WallLabel from "@/components/WallLabel";
 import ArtistGallery from "@/components/artist/ArtistGallery";
@@ -17,40 +16,41 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
 
-  try {
-    const data = await getArtworksByArtistSlug(slug, {
-      page: 1,
-      limit: 10,
-    });
+  const result = await getArtworksByArtistSlug(slug, {
+    page: 1,
+    limit: 10,
+  });
 
-    return {
-      title: data.artist.name,
-    };
-  } catch {
+  if (!result.ok) {
     return {
       title: "Artist",
     };
   }
+
+  return {
+    title: result.data.artist.name,
+  };
 }
 
 export default async function ArtistPage({ params }: Props) {
   const { slug } = await params;
 
-  let data;
+  const result = await getArtworksByArtistSlug(slug, {
+    page: 1,
+    limit: 10,
+  });
 
-  try {
-    data = await getArtworksByArtistSlug(slug, {
-      page: 1,
-      limit: 10,
-    });
-  } catch (error) {
-    console.error(`Failed to load artist "${slug}":`, error);
-
-    notFound();
+  if (!result.ok) {
+    return (
+      <HttpStatusScreen
+        status={result.status}
+        retryHref={`/artists/${slug}`}
+      />
+    );
   }
 
-  const artist = data.artist;
-  const works = data.artworks;
+  const artist = result.data.artist;
+  const works = result.data.artworks;
 
   /*
    * Normalize portrait field.
@@ -204,7 +204,7 @@ export default async function ArtistPage({ params }: Props) {
       <ArtistGallery
         artist={artist}
         initialWorks={works}
-        initialPagination={data.pagination}
+        initialPagination={result.data.pagination}
       />
     </>
   );

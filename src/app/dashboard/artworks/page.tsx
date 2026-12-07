@@ -4,12 +4,24 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { getArtworks } from "@/actions/artworks";
 import ArtworksTable from "@/components/admin/ArtworksTable";
+import HttpStatusScreen from "@/components/HttpStatusScreen";
 
 export default async function AdminArtworksPage() {
-  const initialData = await getArtworks({
+  const artworksResult = await getArtworks({
     page: 1,
     limit: 10,
   });
+
+  if (!artworksResult.ok) {
+    return (
+      <HttpStatusScreen
+        status={artworksResult.status}
+        retryHref="/dashboard/artworks"
+      />
+    );
+  }
+
+  const initialData = artworksResult.data;
 
   return (
     <div className="mx-auto max-w-7xl">

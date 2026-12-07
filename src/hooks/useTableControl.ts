@@ -28,27 +28,39 @@ export function useTableControl<T>({
   const [search, setSearch] = useState("");
 
   const [isPending, startTransition] = useTransition();
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   function fetchTableData({
-    page,
-    limit,
-    search,
+    page: nextPage,
+    limit: nextLimit,
+    search: nextSearch,
   }: {
     page: number;
     limit: number;
     search: string;
   }) {
+    const previousPage = page;
+    const previousLimit = limit;
+
     startTransition(async () => {
       try {
         const result = await fetchData({
-          page,
-          limit,
-          search,
+          page: nextPage,
+          limit: nextLimit,
+          search: nextSearch,
         });
 
         setData(result);
+        setLoadError(null);
       } catch (error) {
         console.error("Failed to fetch table data:", error);
+        setPage(previousPage);
+        setLimit(previousLimit);
+        setLoadError(
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong.",
+        );
       }
     });
   }
@@ -133,6 +145,7 @@ export function useTableControl<T>({
     setSearch,
 
     isPending,
+    loadError,
 
     fetchTableData,
     refresh,

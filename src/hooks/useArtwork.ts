@@ -13,6 +13,25 @@ import {
 } from "@/actions/artworks";
 
 import { toast } from "@/components/ui/toast";
+import { clearFieldError, presentFormError } from "@/lib/form-error";
+
+const ARTWORK_FIELDS = [
+  "title",
+  "slug",
+  "artist",
+  "category",
+  "medium",
+  "year",
+  "dimensions",
+  "description",
+  "tags",
+  "palette",
+  "status",
+  "isFeatured",
+  "price",
+  "currency",
+  "image",
+] as const;
 
 interface UseArtworkProps {
   mode?: "create" | "edit";
@@ -135,6 +154,9 @@ export function useArtwork({
     createInitialFormData(initialData),
   );
 
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
   function handleChange(
     event: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -143,6 +165,8 @@ export function useArtwork({
     const target = event.target;
 
     const { name, value } = target;
+
+    setFieldErrors((previous) => clearFieldError(previous, name));
 
     if (target instanceof HTMLInputElement && target.type === "checkbox") {
       setFormData((previous) => ({
@@ -187,14 +211,15 @@ export function useArtwork({
     }
 
     if (!file.type.startsWith("image/")) {
-      toast.add({
-        type: "destructive",
-        title: "Invalid image",
-        description: "Please select a valid image file.",
-      });
+      setFieldErrors((previous) => ({
+        ...previous,
+        image: "Please select a valid image file.",
+      }));
 
       return;
     }
+
+    setFieldErrors((previous) => clearFieldError(previous, "image"));
 
     if (imagePreview?.startsWith("blob:")) {
       URL.revokeObjectURL(imagePreview);
@@ -228,24 +253,19 @@ export function useArtwork({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    setFormError(null);
+    setFieldErrors({});
+
     // Image is required when creating
     if (!isEdit && !imageFile) {
-      toast.add({
-        type: "destructive",
-        title: "Artwork image required",
-        description: "Please upload an artwork image.",
-      });
+      setFieldErrors({ image: "Please upload an artwork image." });
 
       return;
     }
 
     // Prevent removing the artwork image without replacing it
     if (isEdit && !imagePreview && !imageFile) {
-      toast.add({
-        type: "destructive",
-        title: "Artwork image required",
-        description: "An artwork must have an image.",
-      });
+      setFieldErrors({ image: "An artwork must have an image." });
 
       return;
     }
@@ -310,13 +330,14 @@ export function useArtwork({
           : await createArtwork(data);
 
         if (!result.success) {
-          toast.add({
-            type: "destructive",
-            title: isEdit
-              ? "Failed to update artwork"
-              : "Failed to create artwork",
-            description: result.message || "Something went wrong.",
-          });
+          const presented = presentFormError(
+            result.message,
+            result.fields,
+            ARTWORK_FIELDS,
+          );
+
+          setFormError(presented.formError);
+          setFieldErrors(presented.fieldErrors);
 
           return;
         }
@@ -338,13 +359,8 @@ export function useArtwork({
           error,
         );
 
-        toast.add({
-          type: "destructive",
-          title: isEdit
-            ? "Failed to update artwork"
-            : "Failed to create artwork",
-          description: "Something went wrong. Please try again.",
-        });
+        setFormError("Something went wrong. Please try again.");
+        setFieldErrors({});
       }
     });
   }
@@ -356,6 +372,8 @@ return {
   /* Form */
   formData,
   handleChange,
+  formError,
+  fieldErrors,
 
   /* Image */
   fileInputRef,

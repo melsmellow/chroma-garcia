@@ -46,6 +46,7 @@ export default function ArtworksTable({ initialData }: ArtworksTableProps) {
     search,
     setSearch,
     isPending,
+    loadError,
     refresh,
     handlePrevious,
     handleNext,
@@ -54,7 +55,15 @@ export default function ArtworksTable({ initialData }: ArtworksTableProps) {
     initialData,
     initialPage: initialData.pagination.page,
     initialLimit: initialData.pagination.limit,
-    fetchData: getArtworks,
+    fetchData: async (params) => {
+      const result = await getArtworks(params);
+
+      if (!result.ok) {
+        throw new Error(result.message);
+      }
+
+      return result.data;
+    },
   });
 
   const { artworkToDelete, setArtworkToDelete, isDeleting, handleDelete } =
@@ -129,6 +138,12 @@ export default function ArtworksTable({ initialData }: ArtworksTableProps) {
           </select>
         </div>
       </div>
+
+      {loadError && (
+        <p role="alert" className="text-sm text-coral">
+          {loadError}
+        </p>
+      )}
 
       {/* ============================== */}
       {/* TABLE */}

@@ -46,6 +46,7 @@ export default function GalleryClient({
   const [hasNextPage, setHasNextPage] = useState(initialPagination.hasNextPage);
 
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
   const [artistFilter, setArtistFilter] = useState("all");
@@ -120,12 +121,19 @@ export default function GalleryClient({
         limit: 10,
       });
 
-      setArtworks((previous) => [...previous, ...response.artworks]);
+      if (!response.ok) {
+        setLoadError(response.message);
+        return;
+      }
 
-      setCurrentPage(response.pagination.page);
-      setHasNextPage(response.pagination.hasNextPage);
+      setLoadError(null);
+      setArtworks((previous) => [...previous, ...response.data.artworks]);
+
+      setCurrentPage(response.data.pagination.page);
+      setHasNextPage(response.data.pagination.hasNextPage);
     } catch (error) {
       console.error("Failed to load more artworks:", error);
+      setLoadError("Something went wrong.");
     } finally {
       setIsLoadingMore(false);
     }
@@ -142,7 +150,7 @@ export default function GalleryClient({
       (entries) => {
         const entry = entries[0];
 
-        if (entry.isIntersecting) {
+        if (entry.isIntersecting && !loadError) {
           void loadMoreArtworks();
         }
       },
@@ -156,7 +164,7 @@ export default function GalleryClient({
     return () => {
       observer.disconnect();
     };
-  }, [currentPage, hasNextPage, isLoadingMore]);
+  }, [currentPage, hasNextPage, isLoadingMore, loadError]);
 
   const selectClass =
     "border border-line bg-gesso px-3 py-2 font-mono-label text-[11px] uppercase focus:border-ink";
@@ -301,6 +309,12 @@ export default function GalleryClient({
             );
           })}
         </div>
+      )}
+
+      {loadError && (
+        <p role="alert" className="mt-10 text-center text-sm text-coral">
+          {loadError}
+        </p>
       )}
 
       {/* Lazy-load sentinel */}

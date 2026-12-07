@@ -1,12 +1,24 @@
 import { getArtists } from "@/actions/artists";
 
 import ArtworkForm from "@/components/admin/ArtworkForm";
+import HttpStatusScreen from "@/components/HttpStatusScreen";
 
 export default async function NewArtworkPage() {
-  const { artists } = await getArtists({
+  const artistsResult = await getArtists({
     page: 1,
     limit: 50,
   });
+
+  if (!artistsResult.ok) {
+    return (
+      <HttpStatusScreen
+        status={artistsResult.status}
+        retryHref="/dashboard/artworks/new"
+      />
+    );
+  }
+
+  const { artists } = artistsResult.data;
 
   const artistOptions = artists.map((artist) => ({
     _id: artist._id,

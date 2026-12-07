@@ -1,9 +1,8 @@
-import { notFound } from "next/navigation";
-
 import { getArtists } from "@/actions/artists";
 import { getArtworkBySlug } from "@/actions/artworks";
 
 import ArtworkForm from "@/components/admin/ArtworkForm";
+import HttpStatusScreen from "@/components/HttpStatusScreen";
 
 interface EditArtworkPageProps {
   params: Promise<{
@@ -24,13 +23,27 @@ export default async function EditArtworkPage({
     }),
   ]);
 
-  const artwork = artworkResponse.artwork;
-
-  if (!artwork) {
-    notFound();
+  if (!artworkResponse.ok) {
+    return (
+      <HttpStatusScreen
+        status={artworkResponse.status}
+        retryHref={`/dashboard/artworks/${slug}/edit`}
+      />
+    );
   }
 
-  const artistOptions = artistsResponse.artists.map((artist) => ({
+  if (!artistsResponse.ok) {
+    return (
+      <HttpStatusScreen
+        status={artistsResponse.status}
+        retryHref={`/dashboard/artworks/${slug}/edit`}
+      />
+    );
+  }
+
+  const artwork = artworkResponse.data.artwork;
+
+  const artistOptions = artistsResponse.data.artists.map((artist) => ({
     _id: artist._id,
     name: artist.name,
   }));

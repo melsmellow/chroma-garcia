@@ -5,7 +5,32 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import {
+  InlineFieldError,
+  InlineFormError,
+} from "@/components/admin/InlineFieldError";
 import { Input } from "@/components/ui/input";
+import { clearFieldError, presentFormError } from "@/lib/form-error";
+
+const LOGIN_FIELDS = ["email", "password"] as const;
+const INVALID_LOGIN = "Invalid email or password.";
+
+function failureFromSignIn(code: string | undefined) {
+  if (!code || code === "credentials") {
+    return presentFormError(INVALID_LOGIN, {}, LOGIN_FIELDS);
+  }
+
+  try {
+    const parsed = JSON.parse(code) as {
+      message?: string;
+      fields?: Record<string, string>;
+    };
+
+    return presentFormError(parsed.message, parsed.fields, LOGIN_FIELDS);
+  } catch {
+    return presentFormError(INVALID_LOGIN, {}, LOGIN_FIELDS);
+  }
+}
 
 export default function LoginForm() {
   const router = useRouter();
@@ -15,12 +40,14 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError(null);
+    setFieldErrors({});
     setIsLoading(true);
 
     try {
@@ -31,14 +58,19 @@ export default function LoginForm() {
       });
 
       if (!result || result.error) {
-        setError("Invalid email or password.");
+        const presented = failureFromSignIn(result?.code);
+        setError(presented.formError);
+        setFieldErrors(presented.fieldErrors);
         return;
       }
 
+      setError(null);
+      setFieldErrors({});
       router.push("/dashboard");
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
+      setFieldErrors({});
     } finally {
       setIsLoading(false);
     }
@@ -60,13 +92,19 @@ export default function LoginForm() {
           name="email"
           type="email"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setFieldErrors((previous) => clearFieldError(previous, "email"));
+          }}
           placeholder="you@example.com"
           autoComplete="email"
           required
           disabled={isLoading}
+          aria-invalid={Boolean(fieldErrors.email) || undefined}
+          aria-describedby={fieldErrors.email ? "email-error" : undefined}
           className="mt-2 border-white/15 bg-transparent px-4 py-3 text-sm text-ink placeholder:text-white/30 focus-visible:border-coral focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50"
         />
+        <InlineFieldError id="email-error" message={fieldErrors.email} />
       </div>
 
       {/* Password */}
@@ -93,10 +131,15 @@ export default function LoginForm() {
             name="password"
             type={showPassword ? "text" : "password"}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setFieldErrors((previous) => clearFieldError(previous, "password"));
+            }}
             autoComplete="current-password"
             required
             disabled={isLoading}
+            aria-invalid={Boolean(fieldErrors.password) || undefined}
+            aria-describedby={fieldErrors.password ? "password-error" : undefined}
             className="border-white/15 bg-transparent px-4 py-3 pr-12 text-sm text-ink focus-visible:border-coral focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50"
           />
 
@@ -114,17 +157,10 @@ export default function LoginForm() {
             )}
           </button>
         </div>
+        <InlineFieldError id="password-error" message={fieldErrors.password} />
       </div>
 
-      {/* Error */}
-      {error && (
-        <div
-          role="alert"
-          className="border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
-        >
-          {error}
-        </div>
-      )}
+      <InlineFormError message={error} />
 
       {/* Submit */}
       <button

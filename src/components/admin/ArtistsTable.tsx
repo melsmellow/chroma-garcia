@@ -44,6 +44,7 @@ export default function ArtistsTable({ initialData }: ArtistsTableProps) {
     search,
     setSearch,
     isPending,
+    loadError,
     refresh,
     handlePrevious,
     handleNext,
@@ -52,7 +53,15 @@ export default function ArtistsTable({ initialData }: ArtistsTableProps) {
     initialData,
     initialPage: initialData.pagination.page,
     initialLimit: initialData.pagination.limit,
-    fetchData: getArtists,
+    fetchData: async (params) => {
+      const result = await getArtists(params);
+
+      if (!result.ok) {
+        throw new Error(result.message);
+      }
+
+      return result.data;
+    },
   });
 
   const { artistToDelete, setArtistToDelete, isDeleting, handleDelete } =
@@ -127,6 +136,12 @@ export default function ArtistsTable({ initialData }: ArtistsTableProps) {
           </select>
         </div>
       </div>
+
+      {loadError && (
+        <p role="alert" className="text-sm text-coral">
+          {loadError}
+        </p>
+      )}
 
       {/* ============================== */}
       {/* TABLE */}

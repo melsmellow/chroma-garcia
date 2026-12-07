@@ -13,16 +13,25 @@ export default async function Home() {
 
   let featuredArtworks: Artwork[] = [];
 
-  try {
-    const response = await getFeaturedArtworks();
+  const featuredResult = await getFeaturedArtworks();
 
-    featuredArtworks = response.artworks;
-  } catch (error) {
-    console.error("Fetch featured artworks error:", error);
+  if (featuredResult.ok) {
+    featuredArtworks = featuredResult.data.artworks;
+  } else {
+    console.error("Fetch featured artworks error:", featuredResult.message);
   }
 
   return (
     <>
+      {!featuredResult.ok && (
+        <p
+          role="alert"
+          className="mx-auto max-w-6xl px-6 pt-8 text-sm text-coral"
+        >
+          {featuredResult.message}
+        </p>
+      )}
+
       {/* HERO — a salon-hung wall of work, wordmark as the plaque */}
       <Hero artworks={featuredArtworks} />
 

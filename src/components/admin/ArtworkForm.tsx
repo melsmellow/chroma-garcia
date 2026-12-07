@@ -7,6 +7,7 @@ import { ImagePlus, Loader2, Save, Trash2, Upload, X } from "lucide-react";
 
 import type { Artwork } from "@/types/artworks";
 
+import { InlineFieldError, InlineFormError } from "@/components/admin/InlineFieldError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useArtwork } from "@/hooks/useArtwork";
@@ -32,6 +33,8 @@ export default function ArtworkForm({
     isEdit,
     formData,
     handleChange,
+    formError,
+    fieldErrors,
 
     fileInputRef,
     imageFile,
@@ -80,8 +83,11 @@ export default function ArtworkForm({
               onChange={handleChange}
               placeholder="Untitled"
               required
+              aria-invalid={Boolean(fieldErrors.title) || undefined}
+              aria-describedby={fieldErrors.title ? "title-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="title-error" message={fieldErrors.title} />
           </div>
 
           {/* Slug */}
@@ -98,8 +104,11 @@ export default function ArtworkForm({
               onChange={handleChange}
               placeholder="artwork-title"
               required
+              aria-invalid={Boolean(fieldErrors.slug) || undefined}
+              aria-describedby={fieldErrors.slug ? "slug-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="slug-error" message={fieldErrors.slug} />
 
             <p className="text-xs text-ink-soft">
               Used in the artwork&apos;s public URL.
@@ -119,6 +128,8 @@ export default function ArtworkForm({
               value={formData.artist}
               onChange={handleChange}
               required
+              aria-invalid={Boolean(fieldErrors.artist) || undefined}
+              aria-describedby={fieldErrors.artist ? "artist-error" : undefined}
               className="h-10 w-full rounded-md border border-line bg-gesso px-3 text-sm text-ink outline-none transition-colors focus:border-coral"
             >
               <option value="">Select an artist</option>
@@ -129,6 +140,7 @@ export default function ArtworkForm({
                 </option>
               ))}
             </select>
+            <InlineFieldError id="artist-error" message={fieldErrors.artist} />
           </div>
 
           {/* Category */}
@@ -145,8 +157,11 @@ export default function ArtworkForm({
               onChange={handleChange}
               placeholder="Painting"
               required
+              aria-invalid={Boolean(fieldErrors.category) || undefined}
+              aria-describedby={fieldErrors.category ? "category-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="category-error" message={fieldErrors.category} />
           </div>
 
           {/* Medium */}
@@ -163,8 +178,11 @@ export default function ArtworkForm({
               onChange={handleChange}
               placeholder="Acrylic on Canvas"
               required
+              aria-invalid={Boolean(fieldErrors.medium) || undefined}
+              aria-describedby={fieldErrors.medium ? "medium-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="medium-error" message={fieldErrors.medium} />
           </div>
 
           {/* Year */}
@@ -182,8 +200,11 @@ export default function ArtworkForm({
               onChange={handleChange}
               placeholder="2026"
               required
+              aria-invalid={Boolean(fieldErrors.year) || undefined}
+              aria-describedby={fieldErrors.year ? "year-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="year-error" message={fieldErrors.year} />
           </div>
 
           {/* Dimensions */}
@@ -203,7 +224,15 @@ export default function ArtworkForm({
               onChange={handleChange}
               placeholder="120 × 80 cm"
               required
+              aria-invalid={Boolean(fieldErrors.dimensions) || undefined}
+              aria-describedby={
+                fieldErrors.dimensions ? "dimensions-error" : undefined
+              }
               className="border-line bg-gesso text-ink"
+            />
+            <InlineFieldError
+              id="dimensions-error"
+              message={fieldErrors.dimensions}
             />
           </div>
         </div>
@@ -245,7 +274,15 @@ export default function ArtworkForm({
               placeholder="Describe the artwork..."
               required
               rows={6}
+              aria-invalid={Boolean(fieldErrors.description) || undefined}
+              aria-describedby={
+                fieldErrors.description ? "description-error" : undefined
+              }
               className="flex w-full rounded-md border border-line bg-gesso px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-soft focus:border-coral focus:ring-2 focus:ring-coral/20"
+            />
+            <InlineFieldError
+              id="description-error"
+              message={fieldErrors.description}
             />
           </div>
 
@@ -264,8 +301,11 @@ export default function ArtworkForm({
                 onChange={handleChange}
                 placeholder="abstract, colorful, modern"
                 required
+                aria-invalid={Boolean(fieldErrors.tags) || undefined}
+                aria-describedby={fieldErrors.tags ? "tags-error" : undefined}
                 className="border-line bg-gesso text-ink"
               />
+              <InlineFieldError id="tags-error" message={fieldErrors.tags} />
 
               <p className="text-xs text-ink-soft">
                 Separate tags with commas.
@@ -288,8 +328,11 @@ export default function ArtworkForm({
                 value={formData.palette}
                 onChange={handleChange}
                 placeholder="#FF5733, #F4D03F, #1ABC9C"
+                aria-invalid={Boolean(fieldErrors.palette) || undefined}
+                aria-describedby={fieldErrors.palette ? "palette-error" : undefined}
                 className="border-line bg-gesso text-ink"
               />
+              <InlineFieldError id="palette-error" message={fieldErrors.palette} />
 
               <p className="text-xs text-ink-soft">
                 Separate HEX colors with commas.
@@ -389,6 +432,7 @@ export default function ArtworkForm({
               </div>
             </button>
           )}
+          <InlineFieldError id="image-error" message={fieldErrors.image} />
         </div>
       </section>
 
@@ -423,6 +467,8 @@ export default function ArtworkForm({
               value={formData.status}
               onChange={handleChange}
               required
+              aria-invalid={Boolean(fieldErrors.status) || undefined}
+              aria-describedby={fieldErrors.status ? "status-error" : undefined}
               className="h-10 w-full rounded-md border border-line bg-gesso px-3 text-sm text-ink outline-none transition-colors focus:border-coral"
             >
               <option value="Available">Available</option>
@@ -433,22 +479,32 @@ export default function ArtworkForm({
 
               <option value="Not for Sale">Not for Sale</option>
             </select>
+            <InlineFieldError id="status-error" message={fieldErrors.status} />
           </div>
 
           {/* Featured */}
 
-          <div className="flex items-end">
+          <div className="space-y-2">
             <label className="flex cursor-pointer items-center gap-3 pb-2">
               <input
+                id="isFeatured"
                 type="checkbox"
                 name="isFeatured"
                 checked={formData.isFeatured}
                 onChange={handleChange}
+                aria-invalid={Boolean(fieldErrors.isFeatured) || undefined}
+                aria-describedby={
+                  fieldErrors.isFeatured ? "isFeatured-error" : undefined
+                }
                 className="size-4 accent-coral"
               />
 
               <span className="text-sm text-ink">Feature this artwork</span>
             </label>
+            <InlineFieldError
+              id="isFeatured-error"
+              message={fieldErrors.isFeatured}
+            />
           </div>
 
           {/* Price */}
@@ -469,8 +525,11 @@ export default function ArtworkForm({
               value={formData.price}
               onChange={handleChange}
               placeholder="0.00"
+              aria-invalid={Boolean(fieldErrors.price) || undefined}
+              aria-describedby={fieldErrors.price ? "price-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="price-error" message={fieldErrors.price} />
           </div>
 
           {/* Currency */}
@@ -487,8 +546,11 @@ export default function ArtworkForm({
               onChange={handleChange}
               placeholder="PHP"
               maxLength={3}
+              aria-invalid={Boolean(fieldErrors.currency) || undefined}
+              aria-describedby={fieldErrors.currency ? "currency-error" : undefined}
               className="border-line bg-gesso text-ink"
             />
+            <InlineFieldError id="currency-error" message={fieldErrors.currency} />
           </div>
         </div>
       </section>
@@ -496,6 +558,8 @@ export default function ArtworkForm({
       {/* ============================== */}
       {/* ACTIONS */}
       {/* ============================== */}
+
+      <InlineFormError message={formError} />
 
       <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-end">
         <Button
