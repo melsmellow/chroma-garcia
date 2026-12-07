@@ -6,10 +6,13 @@ import { getArtworks } from "@/actions/artworks";
 import ArtworksTable from "@/components/admin/ArtworksTable";
 
 export default async function AdminArtworksPage() {
-  const initialData = await getArtworks({
+  const result = await getArtworks({
     page: 1,
     limit: 10,
   });
+
+  const initialData = result.ok ? result.data : null;
+  const initialError = result.ok ? null : result.message;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -39,7 +42,7 @@ export default async function AdminArtworksPage() {
       </div>
 
       <div className="mt-8">
-        <ArtworksTable initialData={initialData} />
+        <ArtworksTable initialData={initialData} initialError={initialError} />
       </div>
     </div>
   );

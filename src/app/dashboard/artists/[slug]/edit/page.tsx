@@ -1,6 +1,6 @@
 import ArtistForm from "@/components/admin/ArtistForm";
 import { getArtistBySlug } from "@/actions/artists";
-import { notFound } from "next/navigation";
+import PageFailure from "@/components/errors/PageFailure";
 
 interface EditArtistPageProps {
   params: Promise<{
@@ -11,11 +11,19 @@ interface EditArtistPageProps {
 export default async function EditArtistPage({ params }: EditArtistPageProps) {
   const { slug } = await params;
 
-  const artist = await getArtistBySlug(slug);
+  const result = await getArtistBySlug(slug);
 
-  if (!artist) {
-    notFound();
+  if (!result.ok) {
+    return (
+      <PageFailure
+        status={result.status}
+        knownPageHref="/dashboard"
+        knownPageLabel="Dashboard"
+      />
+    );
   }
+
+  const artist = result.data.artist;
 
   console.log(artist)
 

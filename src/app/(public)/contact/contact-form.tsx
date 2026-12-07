@@ -2,10 +2,15 @@
 
 import { useState } from "react";
 
+import { FALLBACK_API_MESSAGE, parseApiFailure } from "@/lib/api-failure";
+
 type Status = "idle" | "submitting" | "sent" | "error";
+
+const DELIVERY_FAILED = "The message could not be delivered. Please try again.";
 
 export default function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
+  const [errorMessage, setErrorMessage] = useState(DELIVERY_FAILED);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -22,10 +27,19 @@ export default function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error("Request failed");
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        const parsed = parseApiFailure(res.status, body);
+        setErrorMessage(
+          parsed.message === FALLBACK_API_MESSAGE ? DELIVERY_FAILED : parsed.message,
+        );
+        setStatus("error");
+        return;
+      }
       setStatus("sent");
       form.reset();
     } catch {
+      setErrorMessage(DELIVERY_FAILED);
       setStatus("error");
     }
   }
@@ -74,9 +88,8 @@ export default function ContactForm() {
       </button>
 
       {status === "error" && (
-        <p className="text-sm text-coral">
-          The contact endpoint isn't connected yet — this form is ready to
-          wire up once /api/contact exists.
+        <p role="alert" className="text-sm text-coral">
+          {errorMessage}
         </p>
       )}
     </form>

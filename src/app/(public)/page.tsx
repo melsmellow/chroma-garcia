@@ -1,3 +1,5 @@
+import { unstable_rethrow } from "next/navigation";
+
 import { getFeaturedArtworks } from "@/actions/artworks";
 import AbstractArt from "@/components/AbstractArt";
 import Hero from "@/components/home/Hero";
@@ -16,8 +18,11 @@ export default async function Home() {
   try {
     const response = await getFeaturedArtworks();
 
-    featuredArtworks = response.artworks;
+    if (response.ok) {
+      featuredArtworks = response.data.artworks;
+    }
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Fetch featured artworks error:", error);
   }
 

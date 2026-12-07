@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { getArtists } from "@/actions/artists";
+import PageFailure from "@/components/errors/PageFailure";
 import PaletteStrip from "@/components/PaletteStrip";
 
 export const metadata: Metadata = {
@@ -10,10 +11,16 @@ export const metadata: Metadata = {
 };
 
 export default async function ArtistsPage() {
-  const { artists } = await getArtists({
+  const result = await getArtists({
     page: 1,
     limit: 50,
   });
+
+  if (!result.ok) {
+    return <PageFailure status={result.status} />;
+  }
+
+  const { artists } = result.data;
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-20">

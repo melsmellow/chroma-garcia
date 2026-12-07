@@ -1,12 +1,25 @@
 import { getArtists } from "@/actions/artists";
 
 import ArtworkForm from "@/components/admin/ArtworkForm";
+import PageFailure from "@/components/errors/PageFailure";
 
 export default async function NewArtworkPage() {
-  const { artists } = await getArtists({
+  const result = await getArtists({
     page: 1,
     limit: 50,
   });
+
+  if (!result.ok) {
+    return (
+      <PageFailure
+        status={result.status}
+        knownPageHref="/dashboard"
+        knownPageLabel="Dashboard"
+      />
+    );
+  }
+
+  const { artists } = result.data;
 
   const artistOptions = artists.map((artist) => ({
     _id: artist._id,

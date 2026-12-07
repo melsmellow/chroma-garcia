@@ -84,6 +84,9 @@ export function useArtwork({
 
   const isEdit = mode === "edit";
 
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
   const [artworkToDelete, setArtworkToDelete] =
     useState<ArtworkToDelete | null>(null);
 
@@ -230,25 +233,20 @@ export function useArtwork({
 
     // Image is required when creating
     if (!isEdit && !imageFile) {
-      toast.add({
-        type: "destructive",
-        title: "Artwork image required",
-        description: "Please upload an artwork image.",
-      });
-
+      setFormError("Please upload an artwork image.");
+      setFieldErrors({});
       return;
     }
 
     // Prevent removing the artwork image without replacing it
     if (isEdit && !imagePreview && !imageFile) {
-      toast.add({
-        type: "destructive",
-        title: "Artwork image required",
-        description: "An artwork must have an image.",
-      });
-
+      setFormError("An artwork must have an image.");
+      setFieldErrors({});
       return;
     }
+
+    setFormError(null);
+    setFieldErrors({});
 
     startTransition(async () => {
       try {
@@ -310,14 +308,8 @@ export function useArtwork({
           : await createArtwork(data);
 
         if (!result.success) {
-          toast.add({
-            type: "destructive",
-            title: isEdit
-              ? "Failed to update artwork"
-              : "Failed to create artwork",
-            description: result.message || "Something went wrong.",
-          });
-
+          setFormError(result.message || "Something went wrong.");
+          setFieldErrors(result.fieldErrors ?? {});
           return;
         }
 
@@ -337,14 +329,8 @@ export function useArtwork({
           `Failed to ${isEdit ? "update" : "create"} artwork:`,
           error,
         );
-
-        toast.add({
-          type: "destructive",
-          title: isEdit
-            ? "Failed to update artwork"
-            : "Failed to create artwork",
-          description: "Something went wrong. Please try again.",
-        });
+        setFormError("Something went wrong. Please try again.");
+        setFieldErrors({});
       }
     });
   }
@@ -355,6 +341,8 @@ return {
 
   /* Form */
   formData,
+  formError,
+  fieldErrors,
   handleChange,
 
   /* Image */

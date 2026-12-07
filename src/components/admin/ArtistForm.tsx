@@ -14,6 +14,8 @@ import {
 import { type Artist } from "@/actions/artists";
 import { useArtist } from "@/hooks/useArtist";
 
+import FieldError from "@/components/forms/FieldError";
+import FormError from "@/components/forms/FormError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -29,6 +31,8 @@ export default function ArtistForm({
   const {
     isEdit,
     formData,
+    formError,
+    fieldErrors,
     handleChange,
     fileInputRef,
     portraitFile,
@@ -44,6 +48,7 @@ export default function ArtistForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
+      <FormError message={formError} />
       {/* ============================== */}
       {/* BASIC INFORMATION */}
       {/* ============================== */}
@@ -81,6 +86,7 @@ export default function ArtistForm({
               required
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.name} />
           </div>
 
           <div className="space-y-2">
@@ -100,6 +106,7 @@ export default function ArtistForm({
               required
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.slug} />
 
             <p className="text-xs text-ink-soft">
               Used in the artist&apos;s public URL.
@@ -123,6 +130,7 @@ export default function ArtistForm({
               required
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.artStyle} />
           </div>
 
           <div className="space-y-2">
@@ -141,6 +149,7 @@ export default function ArtistForm({
               placeholder="Acrylic on Canvas"
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.medium} />
           </div>
 
           <div className="space-y-2 md:col-span-2">
@@ -168,6 +177,7 @@ export default function ArtistForm({
                 focus:ring-coral/20
               "
             />
+            <FieldError message={fieldErrors.bio} />
           </div>
         </div>
       </section>
@@ -311,6 +321,7 @@ export default function ArtistForm({
               placeholder="https://instagram.com/..."
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.instagram} />
           </div>
 
           <div className="space-y-2">
@@ -329,6 +340,7 @@ export default function ArtistForm({
               placeholder="https://facebook.com/..."
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.facebook} />
           </div>
 
           <div className="space-y-2">
@@ -347,6 +359,7 @@ export default function ArtistForm({
               placeholder="https://..."
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.website} />
           </div>
         </div>
       </section>

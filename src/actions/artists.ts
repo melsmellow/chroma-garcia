@@ -1,6 +1,8 @@
 "use server";
 
 import { apiClient, authenticatedApiClient } from "@/lib/api-client";
+import { readResponseBody, toApiResult, type ApiResult } from "@/lib/api-failure";
+import { caughtMutationFailure, toMutationFailure } from "@/lib/action-error";
 
 export interface ArtistSocial {
   instagram?: string;
@@ -14,8 +16,8 @@ export interface Artist {
   name: string;
   artStyle: string;
   medium: string;
-  bio: string;
   palette: string[];
+  bio: string;
   social?: ArtistSocial;
   portraitUrl?: string;
 }
@@ -36,21 +38,44 @@ export interface PaginatedArtistsResponse {
   };
 }
 
-export interface CreateArtistResponse {
+export interface ArtistMutationResponse {
   success: boolean;
   message: string;
+  fieldErrors?: Record<string, string>;
   artist?: Artist;
 }
 
-export type DeleteArtistResult =
-  | {
-      success: true;
-      message: string;
-    }
-  | {
-      success: false;
-      message: string;
+export type DeleteArtistResult = ArtistMutationResponse;
+
+async function mutateArtist(
+  response: Response,
+  fallback: string,
+  successFallback: string,
+): Promise<ArtistMutationResponse> {
+  const body = await readResponseBody(response);
+
+  if (body === undefined) {
+    return {
+      success: false,
+      message: `The server returned an invalid response (${response.status}).`,
     };
+  }
+
+  if (!response.ok) {
+    return toMutationFailure(response.status, body, fallback);
+  }
+
+  const data = body as { message?: string; artist?: Artist };
+
+  return {
+    success: true,
+    message:
+      typeof data.message === "string" && data.message.trim()
+        ? data.message
+        : successFallback,
+    artist: data.artist,
+  };
+}
 
 export async function deleteArtist(
   artistId: string,
@@ -72,79 +97,44 @@ export async function deleteArtist(
       };
     }
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to delete artist.",
-      };
-    }
-
-    return {
-      success: true,
-      message: data.message || "Artist deleted successfully.",
-    };
+    return mutateArtist(
+      response,
+      "Failed to delete artist.",
+      "Artist deleted successfully.",
+    );
   } catch (error) {
-    console.error("Delete artist server action error:", error);
-
-    return {
-      success: false,
-      message: "Something went wrong while deleting the artist.",
-    };
+    return caughtMutationFailure(
+      error,
+      "Something went wrong while deleting the artist.",
+    );
   }
 }
 
 export async function createArtist(
   formData: FormData,
-): Promise<CreateArtistResponse> {
+): Promise<ArtistMutationResponse> {
   try {
-    const response = await authenticatedApiClient(
-      "/api/admin/artists",
-      {
-        method: "POST",
-        body: formData,
-      },
+    const response = await authenticatedApiClient("/api/admin/artists", {
+      method: "POST",
+      body: formData,
+    });
+
+    return mutateArtist(
+      response,
+      "Failed to create artist.",
+      "Artist created successfully.",
     );
-
-    const responseText = await response.text();
-
-    let data;
-
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      return {
-        success: false,
-        message: `API returned an invalid response. Status: ${response.status}`,
-      };
-    }
-
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to create artist.",
-      };
-    }
-
-    return {
-      success: true,
-      message: data.message || "Artist created successfully.",
-      artist: data.artist,
-    };
   } catch (error) {
-    console.error("Create artist server action error:", error);
-
-    return {
-      success: false,
-      message: "Something went wrong while creating the artist.",
-    };
+    return caughtMutationFailure(
+      error,
+      "Something went wrong while creating the artist.",
+    );
   }
 }
 
 export async function getArtists(
   params: GetArtistsParams = {},
-): Promise<PaginatedArtistsResponse> {
+): Promise<ApiResult<PaginatedArtistsResponse>> {
   const { page = 1, limit = 10, search = "" } = params;
 
   const searchParams = new URLSearchParams({
@@ -156,83 +146,45 @@ export async function getArtists(
     searchParams.set("search", search.trim());
   }
 
-  try {
-    const response = await apiClient(
-      `/api/artists?${searchParams.toString()}`,
-      {
-        headers: {
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-      },
-    );
+  const response = await apiClient(`/api/artists?${searchParams.toString()}`, {
+    headers: {
+      "Content-Type": "application/json",
+    },
+    cache: "no-store",
+  });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => null);
-
-      throw new Error(errorData?.message || "Failed to fetch artists.");
-    }
-
-    return response.json();
-  } catch (error) {
-    console.error("Get artists error:", error);
-
-    throw error instanceof Error ? error : new Error("Unable to load artists.");
-  }
+  return toApiResult<PaginatedArtistsResponse>(response);
 }
 
-export async function getArtistBySlug(slug: string): Promise<Artist | null> {
-  try {
-    const response = await apiClient(`/api/artists/${slug}`, {
-      cache: "no-store",
-    });
+export async function getArtistBySlug(
+  slug: string,
+): Promise<ApiResult<{ artist: Artist }>> {
+  const response = await apiClient(`/api/artists/${slug}`, {
+    cache: "no-store",
+  });
 
-    if (!response.ok) {
-      return null;
-    }
-
-    const data = await response.json();
-
-    return data.artist;
-  } catch (error) {
-    console.error("Get artist error:", error);
-
-    return null;
-  }
+  return toApiResult<{ artist: Artist }>(response);
 }
 
 export async function updateArtist(
   id: string,
   formData: FormData,
-): Promise<{
-  success: boolean;
-  message: string;
-}> {
+): Promise<ArtistMutationResponse> {
   try {
     const response = await authenticatedApiClient(`/api/admin/artists/${id}`, {
       method: "PATCH",
       body: formData,
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message ?? "Failed to update artist.",
-      };
-    }
-
-    return {
-      success: true,
-      message: data.message ?? "Artist updated successfully.",
-    };
+    return mutateArtist(
+      response,
+      "Failed to update artist.",
+      "Artist updated successfully.",
+    );
   } catch (error) {
-    console.error("Update artist server action error:", error);
-
-    return {
-      success: false,
-      message: "Something went wrong while updating the artist.",
-    };
+    return caughtMutationFailure(
+      error,
+      "Something went wrong while updating the artist.",
+    );
   }
 }

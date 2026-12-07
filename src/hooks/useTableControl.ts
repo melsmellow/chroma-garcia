@@ -2,26 +2,32 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import type { ApiResult } from "@/lib/api-failure";
+import { FALLBACK_API_MESSAGE } from "@/lib/api-failure";
+
 interface UseTableControlProps<T> {
-  initialData: T;
+  initialData: T | null;
+  initialError?: string | null;
   initialPage: number;
   initialLimit: number;
   fetchData: (params: {
     page: number;
     limit: number;
     search: string;
-  }) => Promise<T>;
+  }) => Promise<ApiResult<T>>;
 }
 
 export function useTableControl<T>({
   initialData,
+  initialError = null,
   initialPage,
   initialLimit,
   fetchData,
 }: UseTableControlProps<T>) {
   const isFirstRender = useRef(true);
 
-  const [data, setData] = useState<T>(initialData);
+  const [data, setData] = useState<T | null>(initialData);
+  const [error, setError] = useState<string | null>(initialError);
 
   const [page, setPage] = useState(initialPage);
   const [limit, setLimit] = useState(initialLimit);
@@ -46,9 +52,16 @@ export function useTableControl<T>({
           search,
         });
 
-        setData(result);
-      } catch (error) {
-        console.error("Failed to fetch table data:", error);
+        if (!result.ok) {
+          setError(result.message);
+          return;
+        }
+
+        setData(result.data);
+        setError(null);
+      } catch (caught) {
+        console.error("Failed to fetch table data:", caught);
+        setError(FALLBACK_API_MESSAGE);
       }
     });
   }
@@ -126,6 +139,8 @@ export function useTableControl<T>({
   return {
     data,
     setData,
+
+    error,
 
     page,
     limit,

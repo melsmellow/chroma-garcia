@@ -7,10 +7,13 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function AdminArtistsPage() {
-  const initialData = await getArtists({
+  const result = await getArtists({
     page: 1,
     limit: 10,
   });
+
+  const initialData = result.ok ? result.data : null;
+  const initialError = result.ok ? null : result.message;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -40,7 +43,7 @@ export default async function AdminArtistsPage() {
       </div>
 
       <div className="mt-8">
-        <ArtistsTable initialData={initialData} />
+        <ArtistsTable initialData={initialData} initialError={initialError} />
       </div>
     </div>
   );

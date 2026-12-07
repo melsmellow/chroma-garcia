@@ -7,6 +7,8 @@ import { ImagePlus, Loader2, Save, Trash2, Upload, X } from "lucide-react";
 
 import type { Artwork } from "@/types/artworks";
 
+import FieldError from "@/components/forms/FieldError";
+import FormError from "@/components/forms/FormError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useArtwork } from "@/hooks/useArtwork";
@@ -31,6 +33,8 @@ export default function ArtworkForm({
   const {
     isEdit,
     formData,
+    formError,
+    fieldErrors,
     handleChange,
 
     fileInputRef,
@@ -48,6 +52,7 @@ export default function ArtworkForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
+      <FormError message={formError} />
       {/* ============================== */}
       {/* BASIC INFORMATION */}
       {/* ============================== */}
@@ -82,6 +87,7 @@ export default function ArtworkForm({
               required
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.title} />
           </div>
 
           {/* Slug */}
@@ -100,6 +106,7 @@ export default function ArtworkForm({
               required
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.slug} />
 
             <p className="text-xs text-ink-soft">
               Used in the artwork&apos;s public URL.
@@ -129,6 +136,7 @@ export default function ArtworkForm({
                 </option>
               ))}
             </select>
+            <FieldError message={fieldErrors.artist} />
           </div>
 
           {/* Category */}
@@ -147,6 +155,7 @@ export default function ArtworkForm({
               required
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.category} />
           </div>
 
           {/* Medium */}
@@ -165,6 +174,7 @@ export default function ArtworkForm({
               required
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.medium} />
           </div>
 
           {/* Year */}
@@ -184,6 +194,7 @@ export default function ArtworkForm({
               required
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.year} />
           </div>
 
           {/* Dimensions */}
@@ -205,6 +216,7 @@ export default function ArtworkForm({
               required
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.dimensions} />
           </div>
         </div>
       </section>
@@ -247,6 +259,7 @@ export default function ArtworkForm({
               rows={6}
               className="flex w-full rounded-md border border-line bg-gesso px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-soft focus:border-coral focus:ring-2 focus:ring-coral/20"
             />
+            <FieldError message={fieldErrors.description} />
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
@@ -266,6 +279,7 @@ export default function ArtworkForm({
                 required
                 className="border-line bg-gesso text-ink"
               />
+              <FieldError message={fieldErrors.tags} />
 
               <p className="text-xs text-ink-soft">
                 Separate tags with commas.
@@ -290,6 +304,7 @@ export default function ArtworkForm({
                 placeholder="#FF5733, #F4D03F, #1ABC9C"
                 className="border-line bg-gesso text-ink"
               />
+              <FieldError message={fieldErrors.palette} />
 
               <p className="text-xs text-ink-soft">
                 Separate HEX colors with commas.
@@ -433,6 +448,7 @@ export default function ArtworkForm({
 
               <option value="Not for Sale">Not for Sale</option>
             </select>
+            <FieldError message={fieldErrors.status} />
           </div>
 
           {/* Featured */}
@@ -449,6 +465,7 @@ export default function ArtworkForm({
 
               <span className="text-sm text-ink">Feature this artwork</span>
             </label>
+            <FieldError message={fieldErrors.isFeatured} />
           </div>
 
           {/* Price */}
@@ -471,6 +488,7 @@ export default function ArtworkForm({
               placeholder="0.00"
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.price} />
           </div>
 
           {/* Currency */}
@@ -489,6 +507,7 @@ export default function ArtworkForm({
               maxLength={3}
               className="border-line bg-gesso text-ink"
             />
+            <FieldError message={fieldErrors.currency} />
           </div>
         </div>
       </section>

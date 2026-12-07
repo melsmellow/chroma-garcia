@@ -1,6 +1,8 @@
 "use server";
 
 import { apiClient, authenticatedApiClient } from "@/lib/api-client";
+import { readResponseBody, toApiResult, type ApiResult } from "@/lib/api-failure";
+import { caughtMutationFailure, toMutationFailure } from "@/lib/action-error";
 
 import type {
   Artwork,
@@ -25,29 +27,30 @@ export interface GetArtworkResponse {
   artwork: Artwork;
 }
 
-interface ArtworksByArtistResponse {
+export interface ArtworksByArtistResponse {
   artist: Artist;
   artworks: Artwork[];
   pagination: ArtworkPagination;
 }
 
-interface ArtworkMutationResponse {
+export interface ArtworkMutationResponse {
   success: boolean;
   message: string;
+  fieldErrors?: Record<string, string>;
   artwork?: Artwork;
 }
 
-function getErrorMessage(data: unknown): string {
-  if (
-    typeof data === "object" &&
-    data !== null &&
-    "message" in data &&
-    typeof data.message === "string"
-  ) {
-    return data.message;
+function artworkQuery(page: number, limit: number, search = "") {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+
+  if (search.trim()) {
+    params.set("search", search.trim());
   }
 
-  return "Something went wrong.";
+  return params;
 }
 
 /**
@@ -59,27 +62,15 @@ export async function getArtworks({
   page = 1,
   limit = 10,
   search = "",
-}: GetArtworksParams = {}): Promise<PaginatedArtworksResponse> {
-  const params = new URLSearchParams({
-    page: String(page),
-    limit: String(limit),
-  });
+}: GetArtworksParams = {}): Promise<ApiResult<PaginatedArtworksResponse>> {
+  const response = await apiClient(
+    `/api/artworks?${artworkQuery(page, limit, search).toString()}`,
+    {
+      cache: "no-store",
+    },
+  );
 
-  if (search.trim()) {
-    params.set("search", search.trim());
-  }
-
-  const response = await apiClient(`/api/artworks?${params.toString()}`, {
-    cache: "no-store",
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data));
-  }
-
-  return data;
+  return toApiResult<PaginatedArtworksResponse>(response);
 }
 
 /**
@@ -89,18 +80,12 @@ export async function getArtworks({
  */
 export async function getArtworkBySlug(
   slug: string,
-): Promise<GetArtworkResponse> {
+): Promise<ApiResult<GetArtworkResponse>> {
   const response = await apiClient(`/api/artworks/${slug}`, {
     cache: "no-store",
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data) || "Failed to fetch artwork.");
-  }
-
-  return data;
+  return toApiResult<GetArtworkResponse>(response);
 }
 
 /**
@@ -111,26 +96,15 @@ export async function getArtworkBySlug(
 export async function getArtworksByArtistSlug(
   slug: string,
   { page = 1, limit = 10 }: GetArtworksByArtistParams = {},
-): Promise<ArtworksByArtistResponse> {
-  const params = new URLSearchParams({
-    page: String(page),
-    limit: String(limit),
-  });
-
+): Promise<ApiResult<ArtworksByArtistResponse>> {
   const response = await apiClient(
-    `/api/artworks/artists/${slug}/artworks?${params.toString()}`,
+    `/api/artworks/artists/${slug}/artworks?${artworkQuery(page, limit).toString()}`,
     {
       cache: "no-store",
     },
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data));
-  }
-
-  return data;
+  return toApiResult<ArtworksByArtistResponse>(response);
 }
 
 export interface GetFeaturedArtworksResponse {
@@ -142,18 +116,44 @@ export interface GetFeaturedArtworksResponse {
  *
  * Public endpoint.
  */
-export async function getFeaturedArtworks(): Promise<GetFeaturedArtworksResponse> {
+export async function getFeaturedArtworks(): Promise<
+  ApiResult<GetFeaturedArtworksResponse>
+> {
   const response = await apiClient("/api/artworks/featured", {
     cache: "no-store",
   });
 
-  const data = await response.json();
+  return toApiResult<GetFeaturedArtworksResponse>(response);
+}
 
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data));
+async function mutateArtwork(
+  response: Response,
+  fallback: string,
+  successFallback: string,
+): Promise<ArtworkMutationResponse> {
+  const body = await readResponseBody(response);
+
+  if (body === undefined) {
+    return {
+      success: false,
+      message: `The server returned an invalid response (${response.status}).`,
+    };
   }
 
-  return data;
+  if (!response.ok) {
+    return toMutationFailure(response.status, body, fallback);
+  }
+
+  const data = body as { message?: string; artwork?: Artwork };
+
+  return {
+    success: true,
+    message:
+      typeof data.message === "string" && data.message.trim()
+        ? data.message
+        : successFallback,
+    artwork: data.artwork,
+  };
 }
 
 /**
@@ -170,27 +170,16 @@ export async function createArtwork(
       body: formData,
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to create artwork.",
-      };
-    }
-
-    return {
-      success: true,
-      message: data.message || "Artwork created successfully.",
-      artwork: data.artwork,
-    };
+    return mutateArtwork(
+      response,
+      "Failed to create artwork.",
+      "Artwork created successfully.",
+    );
   } catch (error) {
-    console.error("Create artwork action error:", error);
-
-    return {
-      success: false,
-      message: "Something went wrong while creating the artwork.",
-    };
+    return caughtMutationFailure(
+      error,
+      "Something went wrong while creating the artwork.",
+    );
   }
 }
 
@@ -209,27 +198,16 @@ export async function updateArtwork(
       body: formData,
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to update artwork.",
-      };
-    }
-
-    return {
-      success: true,
-      message: data.message || "Artwork updated successfully.",
-      artwork: data.artwork,
-    };
+    return mutateArtwork(
+      response,
+      "Failed to update artwork.",
+      "Artwork updated successfully.",
+    );
   } catch (error) {
-    console.error("Update artwork action error:", error);
-
-    return {
-      success: false,
-      message: "Something went wrong while updating the artwork.",
-    };
+    return caughtMutationFailure(
+      error,
+      "Something went wrong while updating the artwork.",
+    );
   }
 }
 
@@ -247,25 +225,15 @@ export async function deleteArtwork(
       cache: "no-store",
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return {
-        success: false,
-        message: data.message || "Failed to delete artwork.",
-      };
-    }
-
-    return {
-      success: true,
-      message: data.message || "Artwork deleted successfully.",
-    };
+    return mutateArtwork(
+      response,
+      "Failed to delete artwork.",
+      "Artwork deleted successfully.",
+    );
   } catch (error) {
-    console.error("Delete artwork action error:", error);
-
-    return {
-      success: false,
-      message: "Something went wrong while deleting the artwork.",
-    };
+    return caughtMutationFailure(
+      error,
+      "Something went wrong while deleting the artwork.",
+    );
   }
 }

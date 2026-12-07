@@ -46,6 +46,7 @@ export default function GalleryClient({
   const [hasNextPage, setHasNextPage] = useState(initialPagination.hasNextPage);
 
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
   const [artistFilter, setArtistFilter] = useState("all");
@@ -111,6 +112,7 @@ export default function GalleryClient({
     }
 
     setIsLoadingMore(true);
+    setLoadMoreError(null);
 
     try {
       const nextPage = currentPage + 1;
@@ -120,12 +122,18 @@ export default function GalleryClient({
         limit: 10,
       });
 
-      setArtworks((previous) => [...previous, ...response.artworks]);
+      if (!response.ok) {
+        setLoadMoreError(response.message);
+        return;
+      }
 
-      setCurrentPage(response.pagination.page);
-      setHasNextPage(response.pagination.hasNextPage);
+      setArtworks((previous) => [...previous, ...response.data.artworks]);
+
+      setCurrentPage(response.data.pagination.page);
+      setHasNextPage(response.data.pagination.hasNextPage);
     } catch (error) {
       console.error("Failed to load more artworks:", error);
+      setLoadMoreError("Something went wrong while loading more artworks.");
     } finally {
       setIsLoadingMore(false);
     }
@@ -301,6 +309,12 @@ export default function GalleryClient({
             );
           })}
         </div>
+      )}
+
+      {loadMoreError && (
+        <p role="alert" className="py-6 text-center text-sm text-coral">
+          {loadMoreError}
+        </p>
       )}
 
       {/* Lazy-load sentinel */}

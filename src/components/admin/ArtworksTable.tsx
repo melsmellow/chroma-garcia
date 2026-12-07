@@ -34,14 +34,20 @@ import { getArtworks } from "@/actions/artworks";
 import DeleteDialog from "./DeleteDialog";
 
 interface ArtworksTableProps {
-  initialData: PaginatedArtworksResponse;
+  initialData: PaginatedArtworksResponse | null;
+  initialError?: string | null;
 }
 
 const PAGE_SIZES = [10, 20, 30, 40, 50];
 
-export default function ArtworksTable({ initialData }: ArtworksTableProps) {
+export default function ArtworksTable({
+  initialData,
+  initialError = null,
+}: ArtworksTableProps) {
   const {
     data,
+    error,
+    page,
     limit,
     search,
     setSearch,
@@ -52,8 +58,9 @@ export default function ArtworksTable({ initialData }: ArtworksTableProps) {
     handleLimitChange,
   } = useTableControl({
     initialData,
-    initialPage: initialData.pagination.page,
-    initialLimit: initialData.pagination.limit,
+    initialError,
+    initialPage: initialData?.pagination.page ?? 1,
+    initialLimit: initialData?.pagination.limit ?? 10,
     fetchData: getArtworks,
   });
 
@@ -62,12 +69,12 @@ export default function ArtworksTable({ initialData }: ArtworksTableProps) {
       onDeleted: refresh,
     });
 
-  const {
-    page: currentPage,
-    limit: currentLimit,
-    total,
-    totalPages,
-  } = data.pagination;
+  const artworks = data?.artworks ?? [];
+
+  const currentPage = data?.pagination.page ?? page;
+  const currentLimit = data?.pagination.limit ?? limit;
+  const total = data?.pagination.total ?? 0;
+  const totalPages = data?.pagination.totalPages ?? 1;
 
   const startItem = total === 0 ? 0 : (currentPage - 1) * currentLimit + 1;
 
@@ -75,6 +82,21 @@ export default function ArtworksTable({ initialData }: ArtworksTableProps) {
 
   return (
     <div className="space-y-5">
+      {error && (
+        <div
+          role="alert"
+          className="border border-line bg-gesso px-4 py-3 text-sm text-coral"
+        >
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={refresh}
+            className="mt-2 font-mono-label text-xs uppercase tracking-[0.14em]"
+          >
+            Try again
+          </button>
+        </div>
+      )}
       {/* ============================== */}
       {/* TABLE CONTROLS */}
       {/* ============================== */}
@@ -177,7 +199,7 @@ export default function ArtworksTable({ initialData }: ArtworksTableProps) {
 
               {/* Empty state */}
 
-              {!isPending && data.artworks.length === 0 && (
+              {!isPending && artworks.length === 0 && (
                 <TableRow>
                   <TableCell
                     colSpan={8}
@@ -191,7 +213,7 @@ export default function ArtworksTable({ initialData }: ArtworksTableProps) {
               {/* Artwork rows */}
 
               {!isPending &&
-                data.artworks.map((artwork) => (
+                artworks.map((artwork) => (
                   <TableRow
                     key={artwork._id}
                     className="border-line transition-colors hover:bg-gesso-dim"

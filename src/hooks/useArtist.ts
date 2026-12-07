@@ -52,6 +52,9 @@ export function useArtist({
   /* FORM */
   /* ============================== */
 
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
   const [formData, setFormData] = useState<ArtistFormData>({
     name: initialData?.name ?? "",
     slug: initialData?.slug ?? "",
@@ -121,6 +124,8 @@ export function useArtist({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setFormError(null);
+    setFieldErrors({});
 
     startTransition(async () => {
       try {
@@ -150,15 +155,8 @@ export function useArtist({
             : await updateArtist(initialData!._id, data);
 
         if (!result.success) {
-          toast.add({
-            type: "destructive",
-            title:
-              mode === "create"
-                ? "Failed to create artist"
-                : "Failed to update artist",
-            description: result.message || "Something went wrong.",
-          });
-
+          setFormError(result.message || "Something went wrong.");
+          setFieldErrors(result.fieldErrors ?? {});
           return;
         }
 
@@ -175,15 +173,8 @@ export function useArtist({
         router.push("/dashboard/artists");
       } catch (error) {
         console.error(`Failed to ${mode} artist:`, error);
-
-        toast.add({
-          type: "destructive",
-          title:
-            mode === "create"
-              ? "Failed to create artist"
-              : "Failed to update artist",
-          description: "Something went wrong. Please try again.",
-        });
+        setFormError("Something went wrong. Please try again.");
+        setFieldErrors({});
       }
     });
   }
@@ -242,6 +233,8 @@ export function useArtist({
 
     /* Form */
     formData,
+    formError,
+    fieldErrors,
     handleChange,
 
     /* Portrait */

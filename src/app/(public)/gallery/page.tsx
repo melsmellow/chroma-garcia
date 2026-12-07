@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getArtists } from "@/actions/artists";
 import { getArtworks } from "@/actions/artworks";
 
+import PageFailure from "@/components/errors/PageFailure";
 import PaletteStrip from "@/components/PaletteStrip";
 
 import GalleryClient from "./gallery-client";
@@ -23,6 +24,12 @@ export default async function GalleryPage() {
     }),
   ]);
 
+  if (!artworksResponse.ok) {
+    return <PageFailure status={artworksResponse.status} />;
+  }
+
+  const artists = artistsResponse.ok ? artistsResponse.data.artists : [];
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-20">
       <PaletteStrip className="mb-6" />
@@ -37,10 +44,10 @@ export default async function GalleryPage() {
       </p>
 
       <div className="mt-12">
-         <GalleryClient
-          initialArtworks={artworksResponse.artworks}
-          artists={artistsResponse.artists}
-          initialPagination={artworksResponse.pagination}
+        <GalleryClient
+          initialArtworks={artworksResponse.data.artworks}
+          artists={artists}
+          initialPagination={artworksResponse.data.pagination}
         />
       </div>
     </div>
